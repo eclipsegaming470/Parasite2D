@@ -1,0 +1,13 @@
+# Secretos y configuración local (lo propio del juego está en apps/game/.gitignore)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
+export_credentials.cfg
+keystore.properties
+.claude/settings.local.json
+backup/

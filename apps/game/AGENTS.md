@@ -1,0 +1,26 @@
+# apps/game — proyecto Godot
+
+Ejecuta todo desde esta carpeta. `godot` es el ejecutable de la versión de `docs/stack.md`.
+
+## Comandos
+```
+godot --path .                      # jugar
+godot --path . -- --touch-ui        # con controles táctiles
+godot --headless --import           # reimportar recursos
+godot --headless --script .ohmygame/gait_check.gd
+godot --script .ohmygame/android_test.gd      # necesita ventana
+godot --script .ohmygame/mutations_test.gd
+godot --script .ohmygame/reactions_test.gd
+godot --script .ohmygame/attacks_test.gd
+```
+APK: `.\build-android.ps1 -Format APK` ([ANDROID.md](ANDROID.md)).
+
+## Dónde está cada cosa
+- `run.gd`: reglas de la partida. `main.gd` hereda de él y añade interfaz, entrada y dibujado.
+- `mutations.gd` catálogo y modificadores · `attack_art.gd` efectos · `sound.gd` audio sintetizado.
+- `sprite_source/`: generadores de arte (Node); el juego usa los PNG ya generados.
+- `ohmygame.json`: configuración de OhMyGame; las pruebas viven en `.ohmygame/`.
+
+## Trampas
+- Las capturas de las pruebas se escriben en `.ohmygame/` (ignoradas).
+- El guardado es `user://parasite.cfg` con claves por planeta e índice.

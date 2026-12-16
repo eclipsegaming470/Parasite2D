@@ -6,7 +6,7 @@ Versión 0.3.2, código 6. Godot 4.5.1 con renderizador de compatibilidad, Java 
 
 Abre el proyecto con Godot 4.5.1 para importar los recursos. Instala las plantillas oficiales de esa versión y configura las rutas de Java 17 y Android SDK en los ajustes del editor. En el equipo de desarrollo ya están configuradas. El script prepara la plantilla Gradle y ajusta las versiones para Android 36. La primera compilación necesita acceso a Internet.
 
-Desde la raíz del proyecto en PowerShell ejecuta el comando para el paquete que quieras generar.
+Desde `apps/game` en PowerShell ejecuta el comando para el paquete que quieras generar.
 
 ```powershell
 .\build-android.ps1 -Format APK
