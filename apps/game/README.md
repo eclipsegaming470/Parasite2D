@@ -5,7 +5,7 @@ Juego de acción 2.5D en Godot para Android. Controla al parásito, esquiva ataq
 ## Ejecutar el proyecto
 
 1. Clona el repositorio con `git clone https://github.com/eclipsegaming470/Parasite2D.git`.
-2. Abre [project.godot](project.godot) en Godot 4.5.1 y espera a que termine la importación.
+2. Abre [project.godot](project.godot) en Godot 4.8 y espera a que termine la importación.
 3. Pulsa F5. Para ver los controles móviles desde `apps/game`, ejecuta `godot -- --touch-ui` con Godot en el PATH.
 
 ## Mutaciones
@@ -47,7 +47,7 @@ El juego utiliza los PNG ya generados. Para regenerarlos se necesita Node.js con
 - [Recursos del juego](art/) y [herramientas de animación](sprite_source/). Los recursos ya están generados.
 - [Guía de compilación para Android](ANDROID.md) y [perfiles de exportación](export_presets.cfg)
 
-Después de importar los recursos, ejecuta las pruebas desde `apps/game` con Godot 4.5.1. La prueba de controles necesita una ventana gráfica.
+Después de importar los recursos, ejecuta las pruebas desde `apps/game` con Godot 4.8. La prueba de controles necesita una ventana gráfica.
 
 ```sh
 godot --headless --script .ohmygame/gait_check.gd
