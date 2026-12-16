@@ -4,6 +4,7 @@
 !/.ohmygame/gait_check.gd
 !/.ohmygame/mutations_test.gd
 !/.ohmygame/reactions_test.gd
+!/.ohmygame/attacks_test.gd
 /canvas/
 node_modules/
 android/build/

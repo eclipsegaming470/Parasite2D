@@ -34,6 +34,12 @@ Las ilustraciones siguen el estilo **low poly** de los sprites del juego. Usa si
 
 El [catálogo](mutations.gd) sigue el orden de las láminas [1–16](art/mutations0.png) y [17–32](art/mutations1.png). Cada una tiene cuatro filas y cuatro columnas, de izquierda a derecha y de arriba abajo. Conserva los índices y comprueba la legibilidad a 206 px en las tarjetas y a 65 px en las fusiones.
 
+## Animaciones de ataque
+
+Las tarjetas de Espinas, Tentáculos, Ácido, Cadencia y Misiles orgánicos alternan la ilustración con una demostración automática. La partida permanece en pausa durante la elección. Los efectos de [combate y demostración](attack_art.gd) comparten cuatro láminas PNG transparentes. La trayectoria es visual y el daño directo se resuelve al disparar.
+
+El juego utiliza los PNG ya generados. Para regenerarlos se necesita Node.js con `@resvg/resvg-js@2.6.2` accesible desde el [generador](sprite_source/attacks.cjs). Ejecuta `node sprite_source/attacks.cjs` desde la raíz e importa de nuevo en Godot.
+
 ## Desarrollo
 
 - [Escena principal](main.tscn) e [interfaz y controles](main.gd)
@@ -48,6 +54,7 @@ godot --headless --script .ohmygame/gait_check.gd
 godot --script .ohmygame/android_test.gd
 godot --script .ohmygame/mutations_test.gd
 godot --script .ohmygame/reactions_test.gd
+godot --script .ohmygame/attacks_test.gd
 ```
 
 Las compilaciones se guardan en la carpeta local de entregas. Mantén las claves de firma y sus contraseñas fuera del repositorio.

@@ -13,6 +13,7 @@ var mouse=Vector2.ZERO
 var stars=[]
 var page=0
 var last_hover=""
+var card_seconds=0.
 var mobile=OS.has_feature("android") or "--touch-ui" in OS.get_cmdline_user_args()
 
 func fit_safe_area():
@@ -71,6 +72,7 @@ func tex(id):
  return images[id]
 func _process(dt):
  t+=dt
+ card_seconds=card_seconds+dt if mode=="cards" else 0.
  if mode=="play":
   var paused_time=minf(hit_pause,dt)
   hit_pause-=paused_time
@@ -144,6 +146,7 @@ func act(id):
   "reroll":
    if mode=="cards" and rerolls>0:
     rerolls-=1
+    card_seconds=0.
     upgrade()
   "sound":
    sound.enabled=not sound.enabled
@@ -450,8 +453,12 @@ func field_view():
    draw_dashed_line(p,end,WHITE,3,16)
   layer.append({"p":p,"e":e})
  layer.sort_custom(func(a,b):return a.p.y<b.p.y)
- layer.append({"p":project(Vector2.ZERO),"e":{}})
  for o in layer:creature(o.p,o.e)
+ # Anchor the sweep to the cast location, between the enemies and rider.
+ for f in fx:
+  if f.k=="whip":
+   AttackArt.lash(self,screen(f.p)-Vector2(0,22),1.-f.left/f.d,f.s*116.)
+ creature(project(Vector2.ZERO),{})
  mutation_view()
  for f in fx:
   var k=f.left/f.d
@@ -470,14 +477,15 @@ func field_view():
      var v=Vector2.RIGHT.rotated(j*2.4)*(1.-k)*f.s*(62+j%5*9)
      draw_line(p+v,p+v*(1.+.46*k),c,6.*k,true)
    "ring":oval(p,49*(1.-k)*f.s,c,9*k)
-   "whip":
-    for j in 5:
-     var whip=PackedVector2Array()
-     for step in 17:
-      var v=Vector2.RIGHT.rotated(j*TAU/5.+k*3.-step*.085)*Vector2(1,.6)
-      whip.append(p+v*(step*10.*sin(k*PI)))
-     draw_polyline(whip,Color("631566"),10.,true)
-     draw_polyline(whip,c,5.,true)
+   "whip":continue
+   "salvo":AttackArt.combat(self,f,p)
+   "piercing":
+    var a=p-Vector2(0,41)
+    var b=screen(f.p+f.v)-Vector2(0,34)
+    var lead=a.lerp(b,1.-k)
+    var tail=a.lerp(b,maxf(0.,.62-k))
+    draw_line(tail,lead,Color(GOLD,k*.42),5.,true)
+    if k<.42:AttackArt.projectile(self,AttackArt.SPINE,lead,(b-a).angle(),57.,1.-k,Color(1.,1.,.72,k*1.7))
    "arc":
     var end=screen(f.p+f.v)
     var pts=PackedVector2Array()
@@ -541,10 +549,8 @@ func mutation_view():
  for m in missiles:
   var p=screen(m.p)-Vector2(0,31)
   var tail=screen(m.p-m.dir*.8)-Vector2(0,31)
-  draw_line(p,tail,PINK,8.,true)
-  light(p,43,Color(PINK,.8))
-  draw_circle(p,8,GOLD)
-  draw_circle(p,5,WHITE)
+  light(p,43,Color(PINK,.6))
+  AttackArt.projectile(self,AttackArt.MISSILE,p,(p-tail).angle(),74.,elapsed)
 
 func draw_zones():
  for z in zones:
@@ -917,6 +923,7 @@ func mutation_cards():
   draw_rect(outer,Color("19152f"))
   draw_rect(Rect2(cx-177,y+2,354,254),Color("020108"))
   mutation_art(id,Vector2(cx,y+144),206)
+  AttackArt.preview(self,id,Vector2(cx,y+144),card_seconds)
   draw_rect(Rect2(cx-177,y+2,354,31),hue.darkened(.72))
   for j in tier+1:
    var u=cx-157+j*15

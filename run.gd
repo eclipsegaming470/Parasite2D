@@ -22,6 +22,7 @@ const props=[
  ["11_9","11_10","11_6","11_8","14_18","11_8","14_10","14_18"],
  ["14_15","14_16","11_6","14_17","14_3","14_5","14_10","14_3"],
  ["13_0","13_3","13_4","13_5","13_7","14_18","14_10","14_3"]]
+const AttackArt=preload("res://attack_art.gd")
 const Mutations=preload("res://mutations.gd")
 const cards=Mutations.CARDS
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
@@ -544,11 +545,23 @@ func buy(i):
   sound.play("pick")
 func danger(p,r,delay,kind=0):
  hazards.append({"kind":kind,"p":p,"r":r,"left":delay,"d":delay})
-func strike(e,power,color):
- effect(pos,color,"ray",1.,.13,rel(e.p))
+func show_volley(origin,enemy,slot,count,clone=false):
+ var delta=offset_between(origin,enemy.p)
+ var kind=AttackArt.SPINE if perks[1] else AttackArt.DART
+ if slot==0 and perks[3]:kind=AttackArt.ACID
+ if clone and kind==AttackArt.ACID:kind=AttackArt.SPINE if perks[1] else AttackArt.DART
+ var tint=Color(.8,.62,1.,.72) if clone else Color.WHITE
+ var duration=AttackArt.FLIGHT+(AttackArt.BURST if kind==AttackArt.ACID else AttackArt.HIT)
+ effect(origin,tint,"salvo",kind,duration,delta)
+ var spread=slot-(count-1)*.5
+ fx.back().bend=spread*minf(35.,96./count)
+
+func strike(e,power,color,slot=0,count=1):
+ if color!=CYAN and (perks[0] or perks[1] or perks[3]):show_volley(pos,e,slot,count)
+ else:effect(pos,color,"ray",1.,.13,rel(e.p))
  damage(e,power,.12,true,"host" if color==CYAN else "shot")
 func sweep(radius,power,color):
- effect(pos,color,"ring",radius)
+ if color!=PINK:effect(pos,color,"ring",radius)
  for e in mobs.duplicate():
   if rel(e.p).length()<radius:damage(e,power,1.25,true,"whip" if color==PINK else "host")
 # A cast locks on before release. A dodge never redirects a spell.
@@ -635,7 +648,8 @@ func lightning(origin,n):
 
 func pierce(origin,direction,length,width,n,c,skip={}):
  var axis=direction.normalized() if direction.length_squared()>.001 else heading
- effect(origin,c,"beam",width,.2,axis*length)
+ if c!=GOLD:effect(origin,c,"beam",width,.2,axis*length)
+ else:effect(origin,c,"piercing",width,.21,axis*length)
  for e in mobs.duplicate():
   if e==skip:continue
   var delta=offset_between(origin,e.p)
@@ -831,27 +845,29 @@ func combat(dt):
  if clocks.shot<=0:
   clocks.shot=.8/mods.rate
   clocks.fire=.18
-  sound.play("shot",-13)
+  sound.play("spines" if perks[1] else "shot",-13)
   var volley=power*mods.shot
-  for j in (1+perks[1]+int(stats[1]/2)):
+  var count=1+perks[1]+int(stats[1]/2)
+  for j in count:
    var e=near[j%near.size()]
    if clocks.clone>0:
-    effect(clone_point(),VIOLET,"ray",1.,.18,offset_between(clone_point(),e.p))
+    show_volley(clone_point(),e,j,count,true)
     damage(e,(3. if j==0 else 5.)*volley)
    if 2 in fusions:pierce(pos,rel(e.p),10.,.38,3.*volley,GOLD,e)
    if e.i==4 and j>0 and near.size()==1:
-    strike(e,2.*volley,GOLD)
+    strike(e,2.*volley,GOLD,j,count)
     continue
-   strike(e,(3. if j==0 else 7.)*volley,LIME if j==0 else GOLD)
+   strike(e,(3. if j==0 else 7.)*volley,LIME if j==0 else GOLD,j,count)
    if perks[3]>0 and j==0:
-    effect(e.p,LIME,"ring",1.7)
+    sound.play("acid",-16)
     for a in near:
      if offset_between(a.p,e.p).length()<1.7:
       if 0 in fusions:a.poison=3.
       damage(a,perks[3]*4.,0.,true,"acid")
  if perks[2]>0 and clocks.whip<=0:
   sweep(3.4,10.*perks[2]*power,PINK)
-  effect(pos,PINK,"whip",3.4,.39)
+  effect(pos,PINK,"whip",3.4,AttackArt.SWEEP)
+  sound.play("lash",-12)
   if 1 in fusions:lightning(pos,8.*power)
   clocks.whip=1.7
  if host>=0 and clocks.attack<=0:
