@@ -1,39 +1,39 @@
 extends RefCounted
 
-# Stable atlas order. Name, two lines of copy, rarity, rank cap (0 = consumable).
+# Name, benefit, [cost stat, per-rank change], rarity, rank cap.
 const CARDS = [
- ["Cadencia","Aumenta un 25 % la","frecuencia de disparo.",0,4],
- ["Espinas","Lanza una espina extra","en cada ráfaga.",0,4],
- ["Tentáculos","Barre y empuja a los rivales","cercanos cada 1,7 s.",1,3],
- ["Ácido","El primer impacto de cada","ráfaga causa daño en área.",1,3],
- ["Regeneración","Recupera 2 PV","cada 5 segundos.",0,4],
- ["Magnetismo","Atrae orbes y recursos","desde un 48 % más lejos.",0,3],
- ["Simbiosis","Aumenta un 30 % el","alcance de posesión.",1,3],
- ["Festín","Recibe 60 de biomasa","para comprar órganos.",0,0],
- ["Frenesí","Gana un 40 % de daño.","Pierdes un 10 % de vida máx.",1,3],
- ["Hemorragia","Tus ataques provocan","sangrado durante 4 s.",0,3],
- ["Bioelectricidad","Cada 2 s, una descarga","salta entre 4 enemigos.",2,3],
- ["Esporas tóxicas","Cada baja deja una nube","de veneno durante 3 s.",2,3],
- ["Mandíbula voraz","Ejecuta rivales comunes","por debajo del 15 % de vida.",3,1],
- ["Láser ocular","Un rayo perfora enemigos","en línea recta cada 3 s.",3,2],
- ["Misiles orgánicos","Lanza dos larvas guiadas","cada 3 segundos.",2,2],
- ["Caparazón","Reduce un 20 % el daño","de los ataques recibidos.",1,1],
- ["Vampirismo","Recupera 1 PV","por cada baja.",1,2],
- ["Muda de piel","Evita una muerte y vuelve","con la mitad de tu vida.",3,1],
- ["Barrera celular","Bloquea un impacto.","Se recarga en 10 s.",2,1],
- ["Camuflaje","Al esquivar, los enemigos","te pierden de vista 2 s.",2,1],
- ["Salto parasitario","Tras poseer, salta a otro","huésped en menos de 2 s.",3,1],
- ["Dominación","Posee a rivales con hasta","el 90 % de su vida.",2,1],
- ["Cuerpo explosivo","Al dejar un cuerpo, detónalo","para dañar a los rivales.",3,1],
- ["Memoria genética","Conserva el ataque anterior","durante 6 segundos.",3,1],
- ["Simbiosis perfecta","Tu huésped se deteriora","un 40 % más despacio.",2,1],
- ["Infección múltiple","El huésped que dejas","lucha a tu lado 8 s.",3,1],
- ["Usurpador","Controla élites al 40 %","de vida o menos por 8 s.",4,1],
- ["Enjambre","Dos crías te acompañan","y atacan a tus rivales.",2,2],
- ["Agujero biológico","Cada 7 s, un vórtice atrae","enemigos durante 2,5 s.",3,1],
- ["Distorsión temporal","Al poseer, ralentiza rivales","y proyectiles durante 3 s.",3,1],
- ["Duplicación celular","Un clon replica tus ráfagas","5 s de cada 12.",4,1],
- ["Evolución inestable","Obtén otra mutación al azar.","Recibirás un 10 % más de daño.",4,1]
+ ["Cadencia","+30 % de cadencia",["shot",-10],0,4],
+ ["Espinas","+1 espina por ráfaga",["rate",-12],0,4],
+ ["Tentáculos","Barrido cada 1,7 s",["speed",-8],1,3],
+ ["Ácido","Estallido corrosivo en área",["shot",-15],1,3],
+ ["Regeneración","+2 PV cada 5 s",["power",-10],0,4],
+ ["Magnetismo","+1,6 m de atracción",["pickup",-10],0,3],
+ ["Simbiosis","+40 % de alcance e infección",["shell",-10],1,3],
+ ["Festín","+60 de biomasa",["meal",-4],0,0],
+ ["Frenesí","+50 % de daño",["life",-20],1,3],
+ ["Hemorragia","Sangrado durante 4 s",["shot",-8],0,3],
+ ["Bioelectricidad","Descarga entre 4 rivales",["range",-10],2,3],
+ ["Esporas tóxicas","Nubes de veneno al matar",["speed",-6],2,3],
+ ["Mandíbula voraz","Ejecuta comunes bajo 15 %",["life",-12],3,1],
+ ["Láser ocular","Láser incendiario cada 3 s",["dash",20],3,2],
+ ["Misiles orgánicos","Dos misiles de fuego cada 3 s",["rate",-10],2,2],
+ ["Caparazón","−25 % de daño recibido",["speed",-15],1,1],
+ ["Vampirismo","+1 PV por baja",["pickup",-40],1,2],
+ ["Muda de piel","Revive una vez con 50 % PV",["life",-15],3,1],
+ ["Barrera celular","Bloquea un golpe cada 10 s",["life",-10],2,1],
+ ["Camuflaje","Esquiva con hielo y sigilo 2 s",["dash",25],2,1],
+ ["Salto parasitario","Salto extra en 2 s",["shell",-15],3,1],
+ ["Dominación","Posee rivales al 90 % de vida",["decay",25],2,1],
+ ["Cuerpo explosivo","Detona al dejar un cuerpo",["duration",-20],3,1],
+ ["Memoria genética","Copia el ataque previo 6 s",["host",-15],3,1],
+ ["Simbiosis perfecta","+60 % de duración del cuerpo",["speed",-20],2,1],
+ ["Infección múltiple","Tu exhuésped lucha 8 s",["decay",20],3,1],
+ ["Usurpador","Posee élites al 40 % por 8 s",["elite",5],4,1],
+ ["Enjambre","Dos crías que infectan",["shot",-10],2,2],
+ ["Agujero biológico","Vórtice debilitante cada 7 s",["range",-15],3,1],
+ ["Distorsión temporal","Al poseer, enfría y frena 3 s",["dash",20],3,1],
+ ["Duplicación celular","Clon por 5 s cada 12 s",["power",-15],4,1],
+ ["Evolución inestable","Otra mutación al azar",["taken",10],4,1]
 ]
 const RARITY = ["COMÚN","INUSUAL","RARA","ÉPICA","LEGENDARIA"]
 const TINT = [Color("eeeaff"),Color("70ff9a"),Color("50ceff"),Color("ce8cff"),Color("ffbf44")]
@@ -52,6 +52,40 @@ static func partner(id):
   if id==pair[0]:return pair[1]
   if id==pair[1]:return pair[0]
  return -1
+
+const LABELS={
+ "shot":"Daño de ráfaga","rate":"Cadencia","speed":"Velocidad","power":"Daño global",
+ "pickup":"Curación de objetos","shell":"Resistencia del huésped","meal":"Vida actual",
+ "life":"Vida máxima","range":"Alcance de ataque","dash":"Recarga de esquiva",
+ "decay":"Deterioro","duration":"Duración del huésped","host":"Ataque del huésped",
+ "elite":"Recarga tras élite","taken":"Daño recibido"
+}
+
+static func cost(id,ranks):
+ var mate=partner(id)
+ return CARDS[id][2][1]*(.5 if mate>=0 and ranks[mate]>0 else 1.)
+
+# Rebuild from base so fusion discounts apply retroactively and never stack twice.
+static func modifiers(ranks,organs):
+ var m={}
+ for key in LABELS:m[key]=1.
+ m.elite=0.
+ for k in ranks.size():
+  if not ranks[k] or k==7:continue
+  var key=CARDS[k][2][0]
+  if key=="elite":m.elite=cost(k,ranks)
+  else:m[key]*=pow(1.+cost(k,ranks)*.01,ranks[k])
+ m.life=maxf(12.,30.*(1.+.05*organs[0])*m.life)
+ m.speed=maxf(.6,m.speed*(1.+.03*organs[2]))
+ m.taken=maxf(.3,m.taken*(1.-.03*organs[3])*(.75 if ranks[15] else 1.))
+ m.power*=(1.+.5*ranks[8])*(1.+.03*organs[1])
+ m.rate*=1.+.3*ranks[0]
+ if ranks[0] and ranks[1]:m.rate*=.8/.54
+ m.duration*=1.6 if ranks[24] else 1.
+ m.decay*=1.-organs[4]*.03
+ m.dash*=2.1
+ m.range*=7.
+ return m
 
 static func draw(perks,excluded):
  var pools=[[],[],[],[],[]]

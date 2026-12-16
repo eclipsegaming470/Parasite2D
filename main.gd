@@ -39,7 +39,7 @@ func _notification(what):
     get_tree().quit()
    "play":act("pause")
    "pause","shop":act("play")
-   "recipes":act("pause")
+   "recipes","metrics","reactions":act("pause")
    "cards":pass
    _:act("home")
 
@@ -72,12 +72,14 @@ func tex(id):
 func _process(dt):
  t+=dt
  if mode=="play":
-  var remaining=minf(dt,.15)
-  while remaining>0 and mode=="play":
+  var paused_time=minf(hit_pause,dt)
+  hit_pause-=paused_time
+  var remaining=minf(dt-paused_time,.15)
+  while remaining>0 and mode=="play" and hit_pause<=0:
    tick(minf(remaining,.033))
    remaining-=.033
  sound.music.stream_paused=mode!="play" or not sound.enabled
- var field=mode in ["play","pause","lost","win","cards","shop","recipes"]
+ var field=mode in ["play","pause","lost","win","cards","shop","recipes","metrics","reactions"]
  bg.material.set_shader_parameter("field",field)
  if field:
   bg.material.set_shader_parameter("origin",pos)
@@ -96,12 +98,13 @@ func _input(e):
   if e.keycode in [KEY_ESCAPE,KEY_P]:
    if mode=="play":act("pause")
    elif mode in ["pause","shop"]:act("play")
-   elif mode=="recipes":act("pause")
+   elif mode in ["recipes","metrics","reactions"]:act("pause")
    elif mode!="cards":act("home")
   elif mode=="play":
    if e.keycode==KEY_SPACE:possess()
    if e.keycode==KEY_SHIFT:dash()
    if e.keycode==KEY_E and rel(shop).length()<2.4 and planet<4:act("shop")
+  elif mode=="cards" and e.keycode==KEY_0:decline()
   elif mode=="cards" and e.keycode in [KEY_1,KEY_2,KEY_3]:choose(e.keycode-KEY_1)
   elif e.keycode==KEY_ENTER:
    if mode=="home":act("campaign")
@@ -123,6 +126,7 @@ func _input(e):
   elif stick==id:stick=-1
  if (e is InputEventScreenDrag and stick==e.index) or (e is InputEventMouseMotion and stick==99):tip=to_local(e.position)
 func act(id):
+ if mode=="cards" and not (id.begins_with("card") or id in ["pass","reroll"]):return
  if id=="possess":possess();return
  if id=="dash":dash();return
  stick=-1
@@ -132,8 +136,13 @@ func act(id):
    endless=id=="survival"
    mode="select"
   "again":start()
+  "pass":decline()
+  "impact":
+   impact_scale=0. if impact_scale==1. else (.5 if impact_scale==0. else 1.)
+   profile.set_value("options","impact",impact_scale)
+   profile.save("user://parasite.cfg")
   "reroll":
-   if rerolls>0:
+   if mode=="cards" and rerolls>0:
     rerolls-=1
     upgrade()
   "sound":
@@ -444,12 +453,12 @@ func field_view():
  layer.append({"p":project(Vector2.ZERO),"e":{}})
  for o in layer:creature(o.p,o.e)
  mutation_view()
- for b in bolts:spell_view(b)
  for f in fx:
   var k=f.left/f.d
   var p=screen(f.p)
   var c=Color(f.c,minf(1.,k*2.))
   match f.k:
+   "fall":fall_view(f,p,k)
    "bolt":
     var bolts=PackedVector2Array([p,p+Vector2(19,-70),p+Vector2(-17,-56),p+Vector2(0,-146)])
     draw_polyline(bolts,CYAN,18*k,true)
@@ -502,6 +511,7 @@ func field_view():
     p+=f.v*42*(1.-k)
     txt(f.k,p.x+1,p.y-71,21,Color(INK,c.a),1,.12)
     txt(f.k,p.x,p.y-74,21,c,1,.12)
+ for b in bolts:spell_view(b)
  if clocks.hurt>0:draw_rect(Rect2(0,0,1280,720),Color(PINK,clocks.hurt*.6))
 func mutation_view():
  var center=screen(pos)-Vector2(0,46)
@@ -526,7 +536,8 @@ func mutation_view():
  for a in allies:
   var p=screen(a.p)
   oval(p,33,CYAN,2.)
-  sprite(planet*5+a.unit,int(elapsed*24.)%24,p-Vector2(0,32),84,look<0,Color(.52,1.45,1.4,.84))
+  if a.unit<0:sprite(20,int(elapsed*28.)%24,p-Vector2(0,19),49,look<0,Color(1.2,.75,1.5))
+  else:sprite(planet*5+a.unit,int(elapsed*24.)%24,p-Vector2(0,32),84,look<0,Color(.52,1.45,1.4,.84))
  for m in missiles:
   var p=screen(m.p)-Vector2(0,31)
   var tail=screen(m.p-m.dir*.8)-Vector2(0,31)
@@ -645,8 +656,6 @@ func creature(p,e):
  if not me and e.elite:
   oval(p,s*.47,GOLD,2.)
   txt("ÉLITE",q.x,q.y-s*.55-3,14,GOLD,1)
- if not me and e.bleed>0:draw_circle(p+Vector2(-8,0),5,PINK)
- if not me and e.poison>0:draw_circle(p+Vector2(8,0),5,LIME)
  if not me and e.flash>0:light(q,52,WHITE)
  if i==5:pic("a13_14",q,s)
  else:
@@ -665,8 +674,126 @@ func creature(p,e):
    draw_circle(mouth,5.+10.*progress,hue)
    draw_circle(mouth,3.+5.*progress,WHITE)
    draw_arc(mouth,28.-10.*progress,elapsed*6.,elapsed*6.+progress*TAU,30,WHITE,2,true)
+ if not me and i!=5:state_view(e,p,q,s)
  if not me and (e.h<e.cap or e.thief or i==5):
   bar(p.x-24,q.y-s*.5,48,6,e.h/e.cap,CYAN if chosen else PINK)
+# A pair of flat triangular faces keeps particles readable at phone scale.
+func shard(p,v,w,c):
+ var side=v.normalized().orthogonal()*w
+ var mid=p+v*.34
+ draw_colored_polygon(PackedVector2Array([p,mid+side,p+v]),c)
+ draw_colored_polygon(PackedVector2Array([p,mid-side,p+v]),c.darkened(.38))
+
+func state_view(e,p,q,s):
+ var phase=elapsed*3.+e.seed
+ var radius=s*.34
+ if e.weak>0:
+  oval(p,radius*1.35,Color("21183da8"))
+  for j in 3:
+   var a=q+Vector2((j-1)*radius,fposmod(phase*14.+j*12.,37.)-15)
+   shard(a,Vector2(0,14),6,ELEMENT.weak)
+ if e.ice>0:
+  oval(p,radius*1.15,Color(ELEMENT.ice,.36))
+  for j in [-2,-1,1,2]:
+   var a=p+Vector2(radius*.45*j,-3.)
+   shard(a,Vector2(j*6,-radius*(1.53-.27*abs(j))),8,ELEMENT.ice)
+ if e.fire>0:
+  for j in range(-2,3):
+   var a=p+Vector2(radius*.35*j,-4)
+   var v=Vector2(sin(phase*4+j)*6,-radius*(.76+.28*cos(phase*5+j)))
+   shard(a,v,9,ELEMENT.fire)
+   shard(a,v*.55,5,GOLD)
+ if e.shock>0:
+  for sign_x in [-1,1]:
+   var pts=PackedVector2Array()
+   for j in 6:pts.append(q+Vector2(sign_x*radius*(.73+.38*sin(phase*14+j*3)),radius*(j*.4-1.)))
+   draw_polyline(pts,ELEMENT.shock,6,true)
+   draw_polyline(pts,WHITE,2,true)
+ if e.infection>0:
+  var c=ELEMENT.infection
+  var root=q+Vector2(0,-radius*.34)
+  for j in 3:
+   var v=Vector2.RIGHT.rotated(j*TAU/3.+.5)
+   draw_polyline(PackedVector2Array([root,root+v*radius*.44+v.orthogonal()*6,root+v*radius*.83]),c,3.,true)
+  light(root,22+6*sin(phase*3.),c)
+  draw_circle(root,4,WHITE)
+ if e.mutant>0:
+  for j in [-1,1]:
+   var eye=q+Vector2(j*radius*.55,-radius*.6)
+   shard(eye,Vector2(j*8,-14),7,ELEMENT.mutant)
+   draw_circle(eye,6,ELEMENT.mutant)
+   draw_circle(eye,3,INK)
+ if e.poison>0:
+  for j in 4:
+   var a=p+Vector2(cos(j*2.4+phase)*radius,-s*fposmod(phase*.47+j*.25,1.)*.78)
+   draw_circle(a,4+j%3,ELEMENT.poison)
+   draw_circle(a-Vector2(1,1),2,WHITE)
+ if e.bleed>0:
+  for j in 3:
+   var a=q+Vector2((j-1)*radius*.7,fposmod(phase*18.+j*18.,47.))
+   shard(a,Vector2(3,-12),5,ELEMENT.bleed)
+ if e.acid>0:
+  for j in 4:
+   var a=q+Vector2.RIGHT.rotated(phase+j*PI*.5)*radius
+   shard(a,(a-q).normalized()*13,6,ELEMENT.acid)
+
+func fall_view(f,p,k):
+ var age=1.-k
+ var q=p-Vector2(0,34)
+ var c=Color(f.c,k)
+ if f.style=="whip" and f.unit<20:
+  var flight=f.v*Vector2(126,73)*age-Vector2(0,sin(PI*age)*73.)
+  sprite(f.unit,53,q+flight,88*k+8,f.flip,Color(1.,1.,1.,k),false,age*3.)
+  return
+ if f.style=="acid" or f.style=="poison":
+  oval(p,60*age,c)
+ if f.style=="shock":
+  for j in 3:
+   var a=Vector2.RIGHT.rotated(j*TAU/3.)*age*78.
+   draw_polyline(PackedVector2Array([q,q+a*.5+Vector2(-13,12),q+a*.46+Vector2(13,-12),q+a]),c,5*k,true)
+ var count=16 if f.style=="critical" else 9
+ for j in count:
+  var dir=Vector2.RIGHT.rotated(j*2.4)
+  var delta=dir*age*(49+j%4*14)
+  var v=dir*16.
+  if f.style=="fire":
+   delta.y=-age*(65+j*6)
+   v=Vector2(4,-13)
+  elif f.style in ["acid","poison"]:
+   delta.y=age*39+sin(j*2.4)*14.
+   v=Vector2(3,-12)
+  elif f.style=="infection":
+   delta=dir*74*k
+  else:delta.y+=56*age*age
+  shard(q+delta,v*k*(1.6 if f.style=="ice" else 1.),(5+j%4)*k,c.lightened(.24 if j%2 else 0.))
+
+func streak_hud():
+ if combo>=2:
+  var hue=GOLD if combo>=5 else CYAN
+  panel(908,117,266,68,Color(INK,.92))
+  txt("MASACRE" if combo>=50 else "COMBO",927,146,17,hue,0,0,92)
+  txt(str(combo),1053,146,21,WHITE,1,0,51)
+  txt(("×%.1f"%multiplier()).replace(".",","),1152,148,25+int(clocks.milestone*5),hue,2,0,71)
+  bar(929,161,222,8,clocks.combo/COMBO_WINDOW,hue)
+ if clocks.reaction>0:
+  var data=REACTIONS[reaction_id]
+  panel(26,186,298,42,Color(INK,.91))
+  txt(data[0].to_upper(),175,214,19,ELEMENT[data[3]],1,.08,271)
+
+func reaction_book():
+ txt("REACCIONES",640,66,44,LIME,1,.09)
+ txt("Hielo · Camuflaje y Distorsión     /     Fuego · Láser, Misiles y Cuerpo explosivo     /     Infección · Simbiosis y Enjambre",640,109,18,WHITE,1,0,1160)
+ for j in REACTIONS.size():
+  var row=REACTIONS[j]
+  var y=137+j*59
+  panel(64,y,1152,51,Color("201a38"))
+  draw_rect(Rect2(73,y,5,51),ELEMENT[row[3]])
+  txt(row[0],94,y+33,21,ELEMENT[row[3]],0,.05,287)
+  txt(row[1],393,y+33,19,WHITE,0,0,317)
+  txt(row[2],725,y+33,18,Color("ded5ff"),0,0,469)
+ txt("Encadena bajas en 4 s. Con 5, 10, 20, 35 y 50 bajas ganas ×1,2, ×1,5, ×2, ×3 y ×5 puntos.",640,589,19,GOLD,1,0,1140)
+ btn("pause","VOLVER",490,617,300,62,true)
+
 func bar(x,y,w,h,frac,c):
  draw_rect(Rect2(x-2,y-2,w+4,h+4),INK)
  draw_rect(Rect2(x,y,w,h),Color("483659"))
@@ -715,6 +842,7 @@ func hud():
   var s=missions[planet] if pieces<3 or not core else ("Vuelve a la Semilla" if ready_ship() else ("Reúne combustible" if defeated else "Derrota al jefe"))
   txt(s,44,651,18,WHITE,0,0,422)
   txt(("PILARES  " if planet==2 else "PIEZAS  ")+str(pieces)+"/3     "+("JEFE EN "+timer(90-elapsed) if elapsed<90 else ("JEFE ABATIDO" if defeated else "JEFE ACTIVO")),44,680,16,GOLD)
+ streak_hud()
  if mutation_time>0:
   panel(362,200,556,38,Color(INK,.9))
   txt(mutation_message,640,226,20,GOLD,1,.06,522)
@@ -738,6 +866,37 @@ func mutation_art(id,center,size):
  var cell=sheet.get_size()/4.
  var region=Rect2(Vector2(id%4,int(id%16/4))*cell,cell).grow(-1.)
  draw_texture_rect_region(sheet,Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size),region)
+
+func metric(key,m):
+ match key:
+  "life":return "%d PV"%ceili(m.life)
+  "meal":return "%d PV"%ceili(hp)
+  "range":return ("%.1f m"%m.range).replace(".",",")
+  "dash":return ("%.2f s"%m.dash).replace(".",",")
+  "elite":return ("%.2f s"%(m.elite+(10. if endless else .45))).replace(".",",")
+ return "%d %%"%roundi(m[key]*100.)
+
+func price_text(id):
+ var key=cards[id][2][0]
+ if key=="meal":return "Pierdes 4 PV · Mínimo 1"
+ var n=Mutations.cost(id,perks)
+ var amount=("%d"%absf(n) if n==roundf(n) else "%.1f"%absf(n))+(" s" if key=="elite" else " %")
+ return ("+" if n>0 else "−")+amount.replace(".",",")+" "+Mutations.LABELS[key].to_lower()
+
+func metrics_view():
+ txt("ESTADÍSTICAS",640,84,46,WHITE,1,.1)
+ txt("Los porcentajes parten del 100 % base. Fusionar reduce ambos sacrificios a la mitad.",640,125,19,VIOLET,1)
+ var j=0
+ for key in Mutations.LABELS:
+  if key=="meal":continue
+  var x=110+540*(j/7)
+  var y=158+(j%7)*58
+  panel(x,y,520,49,Color("211a40"))
+  txt(Mutations.LABELS[key],x+24,y+32,20,WHITE)
+  txt(metric(key,mods),x+490,y+33,22,CYAN,2)
+  j+=1
+ txt("Mejor combo   %d bajas     /     Puntos   %d"%[best_combo,score],640,602,21,GOLD,1)
+ btn("pause","VOLVER",490,630,300,58,true)
 
 func mutation_cards():
  txt("NIVEL  %02d"%level,640,41,19,LIME,1,.1)
@@ -772,7 +931,18 @@ func mutation_cards():
    draw_line(Vector2(u,y+off),Vector2(u,y+minf(501.,off+46)),hue,4.)
    draw_line(Vector2(u,y+257),Vector2(u-sign_x*52,y+257),hue,4.)
   txt(data[0].to_upper(),cx,y+300,28,WHITE,1,.08,329)
-  for j in 2:txt(data[1+j],cx,y+332+j*25,20,Color("e0dafb"),1,0,329)
+  var benefit=data[1]
+  if id==31:benefit="Obtén "+cards[bonus_id if bonus_id>=0 else 7][0]
+  txt(benefit,cx,y+330,20,Color("94ffae"),1,0,325)
+  txt(price_text(id),cx,y+356,19,Color("ff8697"),1,0,326)
+  var key=data[2][0]
+  var before=metric(key,mods)
+  var after=metric(key,previews[id])
+  if key=="meal":after="%d PV"%ceili(maxf(1.,hp-4.))
+  txt(before,cx-23,y+380,18,WHITE,2,0,130)
+  txt(after,cx+23,y+380,18,WHITE,0,0,130)
+  draw_line(Vector2(cx-12,y+374),Vector2(cx+10,y+374),VIOLET,2)
+  poly([cx+5,y+369,cx+13,y+374,cx+5,y+379],VIOLET)
   var buddy=Mutations.partner(id)
   var fusion=""
   var hint=""
@@ -782,23 +952,26 @@ func mutation_cards():
     if perks[buddy] and not perks[id]:fusion=pair[2]
     elif not perks[buddy]:hint="Combina con "+cards[buddy][0]
     else:hint="Activa · "+pair[2]
+  if id==31:
+   hint=price_text(bonus_id if bonus_id>=0 else 7)
+   hue=GOLD
   if fusion!="":
-   panel(cx-165,y+375,330,35,Color("533b22"))
-   txt("FUSIÓN  ·  "+fusion,cx,y+399,18,GOLD,1,.05,309)
-  elif hint!="":txt(hint,cx,y+398,17,hue,1,0,321)
+   panel(cx-165,y+387,330,29,Color("533b22"))
+   txt("FUSIÓN  ·  "+fusion,cx,y+408,17,GOLD,1,.05,309)
+  elif hint!="":txt(hint,cx,y+407,17,Color("ff8697") if id==31 else hue,1,0,321)
   elif data[4]>1:
    for j in data[4]:
-    draw_rect(Rect2(cx-data[4]*17+j*34,y+388,30,6),hue if j<=perks[id] else Color("494761"))
+    draw_rect(Rect2(cx-data[4]*17+j*34,y+399,30,6),hue if j<=perks[id] else Color("494761"))
   var label="FUSIONAR" if fusion!="" else "ELEGIR"
   if not mobile:label=str(i+1)+"    "+label
   panel(cx-155,y+424,310,57,WHITE if over else (GOLD if fusion!="" else hue))
   txt(label,cx,y+461,24,INK,1,.11)
- if rerolls>0:btn("reroll","CAMBIAR OFERTA   ×"+str(rerolls),463,643,354,54,false,"",19)
- else:txt("Reúne dos mutaciones compatibles para activar una fusión.",640,675,19,Color("d1c6ee"),1)
+ if rerolls>0:btn("reroll","CAMBIAR   ×"+str(rerolls),237,642,322,55,false,"",19)
+ btn("pass",("" if mobile else "0    ")+"RECHAZAR   +%d BIOMASA"%PASS_REWARD,595 if rerolls>0 else 428,642,424,55,false,"",19)
 
 func fusion_book():
  txt("FUSIONES",640,78,46,WHITE,1,.1)
- txt("Las dos mutaciones se combinan al instante. Las que ya tienes aparecen a color.",640,115,19,VIOLET,1)
+ txt("Cada fusión reduce a la mitad los dos sacrificios. Tus mutaciones aparecen a color.",640,115,19,VIOLET,1)
  for j in Mutations.FUSIONS.size():
   var pair=Mutations.FUSIONS[j]
   var x=55+594*(j%2)
@@ -822,6 +995,8 @@ func modal():
  draw_rect(Rect2(0,0,1280,720),Color(INK,.83))
  if mode=="cards":mutation_cards()
  elif mode=="recipes":fusion_book()
+ elif mode=="metrics":metrics_view()
+ elif mode=="reactions":reaction_book()
  elif mode=="shop":
   txt("ÓRGANOS   /   "+str(mass)+" BIOMASA",640,128,38,VIOLET,1)
   for i in 5:
@@ -835,7 +1010,11 @@ func modal():
   txt(timer(elapsed)+"      /      "+str(kills)+" BAJAS      /      "+str(score)+" PUNTOS",640,303,23,WHITE,1)
   btn("play" if paused else "again","CONTINUAR" if paused else "REINTENTAR",478,360,324,68,true)
   btn("home","MENÚ PRINCIPAL",478,447,324,61)
-  if paused and planet!=4:btn("recipes","FUSIONES   %d / 6"%fusions.size(),478,529,324,61)
+  if paused and planet!=4:
+   btn("recipes","FUSIONES   %d / 6"%fusions.size(),132,529,324,61)
+   btn("metrics","ESTADÍSTICAS",478,529,324,61)
+   btn("reactions","REACCIONES",824,529,324,61)
+   btn("impact","IMPACTO   %d %%"%int(impact_scale*100),478,611,324,57,false,"",18)
   audio_btn()
 func _draw():
  buttons.clear()

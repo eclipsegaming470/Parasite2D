@@ -1,6 +1,6 @@
 # PARASITE para Android
 
-Versión 0.2.1, código 3. Godot 4.5.1 con renderizador de compatibilidad, Java 17, Android SDK 36, Build Tools 36.0.0 y Gradle 8.11.1. La aplicación apunta a API 36 y acepta dispositivos con API 24 o superior y OpenGL ES 3.0. El límite configurado para Android es de 60 FPS. El rendimiento real depende del dispositivo.
+Versión 0.3.0, código 4. Godot 4.5.1 con renderizador de compatibilidad, Java 17, Android SDK 36, Build Tools 36.0.0 y Gradle 8.11.1. La aplicación apunta a API 36 y acepta dispositivos con API 24 o superior y OpenGL ES 3.0. El límite configurado para Android es de 60 FPS. El rendimiento real depende del dispositivo.
 
 ## Compilar en Windows
 

@@ -14,6 +14,22 @@ Al subir de nivel, toca la tarjeta o pulsa 1, 2 o 3. Cada oferta evita duplicado
 
 Hay 32 mutaciones y seis fusiones automáticas por partida. Consulta las parejas y los efectos en **Pausa → Fusiones**. Los enemigos de élite se distinguen por el aro dorado y se pueden poseer durante 8 segundos con Usurpador cuando les queda un 40 % de vida o menos.
 
+Cada tarjeta tiene un beneficio y un sacrificio. La flecha muestra el valor actual y el que tendrás al elegirla. La tecla 0 o el botón Rechazar permiten recibir 15 de biomasa. Festín consume hasta 4 PV y conserva al menos 1 PV. Las fusiones reducen a la mitad las penalizaciones de ambas cartas en todos sus niveles. La vida máxima nunca baja de 12 PV, la velocidad conserva un 60 % del valor base y la reducción de daño se limita al 70 %.
+
+Desde Pausa se pueden consultar Estadísticas y Reacciones. El ajuste de impacto regula la pausa breve y el movimiento de cámara. Las bajas consecutivas en un plazo de cuatro segundos aumentan los puntos y otorgan biomasa al alcanzar 5, 10, 20, 35 y 50 bajas. Cada octavo impacto de los disparos del parásito es crítico.
+
+| Estado | Cómo aplicarlo | Efecto |
+|---|---|---|
+| Veneno | Esporas tóxicas | Daño periódico |
+| Hemorragia | Golpes con Hemorragia | Sangrado durante 4 s |
+| Electricidad | Bioelectricidad | Interrumpe a enemigos menores |
+| Fuego | Láser ocular, Misiles o Cuerpo explosivo | Quemaduras |
+| Hielo | Esquivar con Camuflaje o poseer con Distorsión | Reduce la velocidad |
+| Infección | Simbiosis o Enjambre | Facilita la posesión y permite que nazcan larvas aliadas |
+| Corrosión | Ácido | El objetivo recibe un 20 % más de daño |
+| Debilidad | Agujero biológico | Reduce el daño de contacto y proyectiles |
+| Mutación | Evolución inestable | Movimiento errático |
+
 Las ilustraciones siguen el estilo **low poly** de los sprites del juego. Usa siluetas claras, facetas triangulares amplias y sombras planas. Para el parásito, toma como referencia el [sprite principal](art/hero.png) con su caparazón marfil, ojos ámbar y tentáculos morados.
 
 El [catálogo](mutations.gd) sigue el orden de las láminas [1–16](art/mutations0.png) y [17–32](art/mutations1.png). Cada una tiene cuatro filas y cuatro columnas, de izquierda a derecha y de arriba abajo. Conserva los índices y comprueba la legibilidad a 206 px en las tarjetas y a 65 px en las fusiones.
@@ -31,6 +47,7 @@ Después de importar los recursos, ejecuta las pruebas desde la raíz con Godot 
 godot --headless --script .ohmygame/gait_check.gd
 godot --script .ohmygame/android_test.gd
 godot --script .ohmygame/mutations_test.gd
+godot --script .ohmygame/reactions_test.gd
 ```
 
 Las compilaciones se guardan en la carpeta local de entregas. Mantén las claves de firma y sus contraseñas fuera del repositorio.
