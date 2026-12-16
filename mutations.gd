@@ -17,7 +17,7 @@ const CARDS = [
  ["Mandíbula voraz","Ejecuta comunes bajo 15 %",["life",-12],3,1],
  ["Láser ocular","Láser incendiario cada 3 s",["dash",20],3,2],
  ["Misiles orgánicos","Dos misiles de fuego cada 3 s",["rate",-10],2,2],
- ["Caparazón","−25 % de daño recibido",["speed",-15],1,1],
+ ["Caparazón","-25 % de daño recibido",["speed",-15],1,1],
  ["Vampirismo","+1 PV por baja",["pickup",-40],1,2],
  ["Muda de piel","Revive una vez con 50 % PV",["life",-15],3,1],
  ["Barrera celular","Bloquea un golpe cada 10 s",["life",-10],2,1],

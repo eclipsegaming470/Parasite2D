@@ -881,7 +881,7 @@ func price_text(id):
  if key=="meal":return "Pierdes 4 PV · Mínimo 1"
  var n=Mutations.cost(id,perks)
  var amount=("%d"%absf(n) if n==roundf(n) else "%.1f"%absf(n))+(" s" if key=="elite" else " %")
- return ("+" if n>0 else "−")+amount.replace(".",",")+" "+Mutations.LABELS[key].to_lower()
+ return ("+" if n>0 else "-")+amount.replace(".",",")+" "+Mutations.LABELS[key].to_lower()
 
 func metrics_view():
  txt("ESTADÍSTICAS",640,84,46,WHITE,1,.1)

@@ -27,6 +27,11 @@ func run():
  seed(6129)
  reset()
  assert(g.cards.size()==32)
+ # Check the bundled font without relying on platform-specific fallback fonts.
+ var glyphs=g.FONT.get_supported_chars()
+ for id in g.cards.size():
+  for letter in g.cards[id][0]+g.cards[id][1]+g.price_text(id):
+   assert(glyphs.contains(letter),"Missing card glyph: "+letter)
  var counts=[0,0,0,0,0]
  for j in 5000:
   g.upgrade()
@@ -34,6 +39,8 @@ func run():
   counts[g.cards[g.offer[0]][3]]+=1
  for j in 5:assert(absf(counts[j]/50.-g.Mutations.WEIGHTS[j])<2.5)
  print("First card per tier / 5000: ",counts)
+ g.offer=[15,0,8]
+ await capture("cadencia")
  g.grant(0)
  g.level=3
  g.offer=[1,10,26]
