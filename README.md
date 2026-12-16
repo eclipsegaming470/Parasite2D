@@ -8,6 +8,14 @@ Juego de acción 2.5D en Godot para Android. Controla al parásito, esquiva ataq
 2. Abre [project.godot](project.godot) en Godot 4.5.1 y espera a que termine la importación.
 3. Pulsa F5. Para ver los controles móviles desde la raíz del proyecto, ejecuta `godot -- --touch-ui` con Godot en el PATH.
 
+## Mutaciones
+
+Al subir de nivel, toca la tarjeta o pulsa 1, 2 o 3. Cada oferta evita duplicados y excluye las mejoras al máximo. Festín es consumible y se puede volver a elegir. El primer sorteo, con todas las rarezas disponibles, asigna un 45 % a común, 30 % a inusual, 15 % a rara, 8 % a épica y 2 % a legendaria. Los pesos se redistribuyen al agotarse categorías.
+
+Hay 32 mutaciones y seis fusiones automáticas por partida. Consulta las parejas y los efectos en **Pausa → Fusiones**. Los enemigos de élite se distinguen por el aro dorado y se pueden poseer durante 8 segundos con Usurpador cuando les queda un 40 % de vida o menos.
+
+El [catálogo](mutations.gd) sigue el orden de las dos láminas de ilustraciones, de izquierda a derecha y de arriba abajo. Conserva los índices al cambiar nombres o ajustar valores.
+
 ## Desarrollo
 
 - [Escena principal](main.tscn) e [interfaz y controles](main.gd)
@@ -20,6 +28,7 @@ Después de importar los recursos, ejecuta las pruebas desde la raíz con Godot 
 ```sh
 godot --headless --script .ohmygame/gait_check.gd
 godot --script .ohmygame/android_test.gd
+godot --script .ohmygame/mutations_test.gd
 ```
 
 Las compilaciones se guardan en la carpeta local de entregas. Mantén las claves de firma y sus contraseñas fuera del repositorio.

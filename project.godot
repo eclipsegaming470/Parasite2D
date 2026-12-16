@@ -7,7 +7,7 @@ config_version=5
 [application]
 
 config/name="PARASITE"
-config/version="0.1.0"
+config/version="0.2.0"
 run/max_fps.android=60
 config/quit_on_go_back.android=false
 run/main_scene="res://main.tscn"

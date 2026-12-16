@@ -39,6 +39,7 @@ func _notification(what):
     get_tree().quit()
    "play":act("pause")
    "pause","shop":act("play")
+   "recipes":act("pause")
    "cards":pass
    _:act("home")
 
@@ -76,7 +77,7 @@ func _process(dt):
    tick(minf(remaining,.033))
    remaining-=.033
  sound.music.stream_paused=mode!="play" or not sound.enabled
- var field=mode in ["play","pause","lost","win","cards","shop"]
+ var field=mode in ["play","pause","lost","win","cards","shop","recipes"]
  bg.material.set_shader_parameter("field",field)
  if field:
   bg.material.set_shader_parameter("origin",pos)
@@ -95,6 +96,7 @@ func _input(e):
   if e.keycode in [KEY_ESCAPE,KEY_P]:
    if mode=="play":act("pause")
    elif mode in ["pause","shop"]:act("play")
+   elif mode=="recipes":act("pause")
    elif mode!="cards":act("home")
   elif mode=="play":
    if e.keycode==KEY_SPACE:possess()
@@ -428,6 +430,7 @@ func field_view():
   oval(p,a.r*52,PINK,4)
   oval(p,a.r*52*(1.-a.left/a.d),WHITE,2)
   txt("!",p.x,p.y,30,WHITE,1)
+ draw_zones()
  for e in mobs:
   var p=screen(e.p)
   if e.i>=4 or e.thief:indicator(p,PINK if e.i==4 else GOLD)
@@ -440,6 +443,7 @@ func field_view():
  layer.sort_custom(func(a,b):return a.p.y<b.p.y)
  layer.append({"p":project(Vector2.ZERO),"e":{}})
  for o in layer:creature(o.p,o.e)
+ mutation_view()
  for b in bolts:spell_view(b)
  for f in fx:
   var k=f.left/f.d
@@ -457,6 +461,36 @@ func field_view():
      var v=Vector2.RIGHT.rotated(j*2.4)*(1.-k)*f.s*(62+j%5*9)
      draw_line(p+v,p+v*(1.+.46*k),c,6.*k,true)
    "ring":oval(p,49*(1.-k)*f.s,c,9*k)
+   "whip":
+    for j in 5:
+     var whip=PackedVector2Array()
+     for step in 17:
+      var v=Vector2.RIGHT.rotated(j*TAU/5.+k*3.-step*.085)*Vector2(1,.6)
+      whip.append(p+v*(step*10.*sin(k*PI)))
+     draw_polyline(whip,Color("631566"),10.,true)
+     draw_polyline(whip,c,5.,true)
+   "arc":
+    var end=screen(f.p+f.v)
+    var pts=PackedVector2Array()
+    for j in 10:
+     pts.append(p.lerp(end,j/9.)-Vector2(0,35)+Vector2(0,0 if j in [0,9] else sin(j*1.8+t*66.)*14.))
+    draw_polyline(pts,c,8.*k,true)
+    draw_polyline(pts,WHITE,2.*k,true)
+   "drain":
+    var orb=p.lerp(screen(f.p+f.v),1.-k)-Vector2(0,40+sin(PI*k)*46)
+    light(orb,34,PINK)
+    draw_circle(orb,5,WHITE)
+   "fang":
+    for j in [-1,1]:
+     var jaw=p-Vector2(0,40+j*34*k)
+     for u in [-1,0,1]:
+      var x=jaw.x+u*15
+      poly([x-7,jaw.y,x+7,jaw.y,x,jaw.y+j*20],c)
+   "beam":
+    var end=screen(f.p+f.v)-Vector2(0,36)
+    draw_line(p-Vector2(0,36),end,Color(c,.36),42*k*f.s,true)
+    draw_line(p-Vector2(0,36),end,c,20*k*f.s,true)
+    draw_line(p-Vector2(0,36),end,WHITE,5*k*f.s,true)
    "ray":
     var a=p-Vector2(0,41)
     var b=screen(f.p+f.v)-Vector2(0,34)
@@ -469,6 +503,61 @@ func field_view():
     txt(f.k,p.x+1,p.y-71,21,Color(INK,c.a),1,.12)
     txt(f.k,p.x,p.y-74,21,c,1,.12)
  if clocks.hurt>0:draw_rect(Rect2(0,0,1280,720),Color(PINK,clocks.hurt*.6))
+func mutation_view():
+ var center=screen(pos)-Vector2(0,46)
+ if shield:
+  light(center,85,Color(CYAN,.26))
+  draw_circle(center,64,Color(CYAN,.32),false,2.,true)
+  for j in 3:draw_arc(center,64,elapsed*2+j*TAU/3.,elapsed*2+j*TAU/3.+1.28,22,CYAN,3,true)
+ if clocks.cloak>0:oval(screen(pos),61,Color(LIME,.66),3.)
+ if clocks.slow>0:
+  draw_rect(Rect2(0,0,1280,720),Color(CYAN,.055))
+  for j in 12:
+   var v=Vector2.RIGHT.rotated(j*TAU/12.)*Vector2(1,.54)
+   draw_line(screen(pos)+v*95,screen(pos)+v*108,CYAN,3.)
+ if clocks.clone>0:
+  var p=screen(clone_point())-Vector2(0,40)
+  light(p,68,Color(VIOLET,.65))
+  sprite(20,int(elapsed*23.)%24,p,93,look<0,Color(.58,.75,1.45,.8))
+ for j in swarm_size():
+  var p=screen(brood_point(j))-Vector2(0,38+9*sin(elapsed*9.+j))
+  light(p,31,Color(GOLD,.66))
+  sprite(20,int(elapsed*31.+j)%24,p,36,look<0,Color(1.4,1.,.53))
+ for a in allies:
+  var p=screen(a.p)
+  oval(p,33,CYAN,2.)
+  sprite(planet*5+a.unit,int(elapsed*24.)%24,p-Vector2(0,32),84,look<0,Color(.52,1.45,1.4,.84))
+ for m in missiles:
+  var p=screen(m.p)-Vector2(0,31)
+  var tail=screen(m.p-m.dir*.8)-Vector2(0,31)
+  draw_line(p,tail,PINK,8.,true)
+  light(p,43,Color(PINK,.8))
+  draw_circle(p,8,GOLD)
+  draw_circle(p,5,WHITE)
+
+func draw_zones():
+ for z in zones:
+  var p=screen(z.p)
+  var r=z.radius*49.
+  if z.kind=="spore":
+   oval(p,r,Color(LIME,.13))
+   for j in 11:
+    var v=Vector2.RIGHT.rotated(j*2.4+elapsed*.86)*Vector2(1,.5)
+    var dust=p+v*(r*.09*j)-Vector2(0,fposmod(elapsed*22+j*7,51))
+    draw_circle(dust,3+j%4,Color(LIME,.55))
+  elif z.kind=="vortex":
+   oval(p,r,Color(VIOLET,.14))
+   oval(p,54,INK)
+   draw_set_transform(p,0,Vector2(1,.54))
+   for j in 4:
+    var a=elapsed*4.+j*PI*.5
+    var spiral=PackedVector2Array()
+    for step in 28:
+     spiral.append(Vector2.RIGHT.rotated(a-step*.11)*(27.+(r-27.)*step/28.))
+    draw_polyline(spiral,Color(VIOLET,.72),4.,true)
+   draw_set_transform(Vector2.ZERO)
+  else:oval(p,r,Color(GOLD,.7),3.)
+
 func landmark(loc,id,size,c,label,guide):
  var p=screen(loc)
  if guide:indicator(p,c)
@@ -553,10 +642,17 @@ func creature(p,e):
    poly([q.x-12,y-16,q.x+12,y-16,q.x,y-3],c)
   if i<5:
    for j in 6:sprite(index,frame,q+Vector2.RIGHT.rotated(j*TAU/6.)*2.7,s,flip,c*Color(9.,9.,9.,1.),me and host>=0)
+ if not me and e.elite:
+  oval(p,s*.47,GOLD,2.)
+  txt("ÉLITE",q.x,q.y-s*.55-3,14,GOLD,1)
+ if not me and e.bleed>0:draw_circle(p+Vector2(-8,0),5,PINK)
+ if not me and e.poison>0:draw_circle(p+Vector2(8,0),5,LIME)
  if not me and e.flash>0:light(q,52,WHITE)
  if i==5:pic("a13_14",q,s)
  else:
-  sprite(index,frame,q,s,flip,Color(2.2,2.2,2.2) if not me and e.flash>0 else Color.WHITE,me and host>=0)
+  var tint=Color(2.2,2.2,2.2) if not me and e.flash>0 else Color.WHITE
+  if me and clocks.cloak>0:tint=Color(.4,1.,.7,.46)
+  sprite(index,frame,q,s,flip,tint,me and host>=0)
   if not me and e.cast>0:
    var progress=1.-e.cast/.62
    var hue=SPELL[planet]
@@ -597,7 +693,7 @@ func hud():
  txt("PARÁSITO D" if host<0 else species[planet][host].to_upper(),117,46,18,WHITE,0,.1,144)
  txt("%d / %d"%[ceili(hp),ceili(maxhp())],335,45,16,LIME,2)
  bar(115,56,216,13,hp/maxhp(),LIME)
- if host>=0:bar(115,77,216,9,shell/lives[planet][host],CYAN)
+ if host>=0:bar(115,77,216,9,shell/shell_max,CYAN)
  else:txt("SIN HUÉSPED",115,90,13,VIOLET)
  panel(22,111,302,33,Color(INK,.9))
  txt("NV. "+str(level),40,134,16)
@@ -619,6 +715,11 @@ func hud():
   var s=missions[planet] if pieces<3 or not core else ("Vuelve a la Semilla" if ready_ship() else ("Reúne combustible" if defeated else "Derrota al jefe"))
   txt(s,44,651,18,WHITE,0,0,422)
   txt(("PILARES  " if planet==2 else "PIEZAS  ")+str(pieces)+"/3     "+("JEFE EN "+timer(90-elapsed) if elapsed<90 else ("JEFE ABATIDO" if defeated else "JEFE ACTIVO")),44,680,16,GOLD)
+ if mutation_time>0:
+  panel(362,200,556,38,Color(INK,.9))
+  txt(mutation_message,640,226,20,GOLD,1,.06,522)
+ if clocks.chain>0:txt("SALTO EXTRA   %.1f"%clocks.chain,1139,515,20,LIME,1)
+ if elite_host:txt("ÉLITE   %.1f"%clocks.elite,45,172,19,GOLD)
  if clocks.notice>0:
   panel(401,155,478,39,Color(INK,.84))
   txt(notice,640,181,18,WHITE,1,0,453)
@@ -632,20 +733,95 @@ func hud():
  btn("possess","POSEER" if clocks.possess<=0 else "%.1f"%clocks.possess,1060,610,188,81,not target.is_empty(),"",26)
  txt("MAYÚS",995,617,14,WHITE,1)
  txt("ESPACIO",1156,599,14,WHITE,1)
+func mutation_art(id,center,size):
+ var sheet=tex("mutations"+str(int(id/16)))
+ var cell=sheet.get_size()/4.
+ var region=Rect2(Vector2(id%4,int(id%16/4))*cell,cell).grow(-4.)
+ draw_texture_rect_region(sheet,Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size),region)
+
+func mutation_cards():
+ txt("NIVEL  %02d"%level,640,41,19,LIME,1,.1)
+ txt("ELIGE TU MUTACIÓN",640,92,46,WHITE,1,.1)
+ for i in offer.size():
+  var id=offer[i]
+  var data=cards[id]
+  var tier=data[3]
+  var hue=Mutations.TINT[tier]
+  var cx=640+(i-(offer.size()-1)*.5)*389.
+  var rect=Rect2(cx-179,121,358,501)
+  var over=rect.has_point(mouse)
+  var y=rect.position.y-(7 if over else 0)
+  var pulse=.5+.5*sin(t*3.+i*1.5)
+  var outer=Rect2(cx-179,y,358,501)
+  buttons.append({"id":"card"+str(i),"r":outer.merge(rect)})
+  light(Vector2(cx,y+190),268,Color(hue,.11+.07*pulse))
+  draw_rect(outer,Color("19152f"))
+  draw_rect(Rect2(cx-177,y+2,354,254),Color("04030a"))
+  mutation_art(id,Vector2(cx,y+140),222)
+  draw_rect(Rect2(cx-177,y+2,354,31),hue.darkened(.72))
+  for j in tier+1:
+   var u=cx-157+j*15
+   poly([u-5,y+18,u,y+11,u+5,y+18,u,y+25],hue)
+  txt(Mutations.RARITY[tier],cx, y+24,17,hue,1,.08)
+  txt("NV. "+str(perks[id]+1) if data[4]>1 else ("ÚNICA" if data[4] else "USAR"),cx+163,y+24,15,WHITE,2)
+  draw_rect(Rect2(cx-178,y+255,356,2),Color(hue,.55))
+  draw_rect(outer,WHITE if over else Color(hue,.56+.37*pulse),false,3.)
+  for sign_x in [-1,1]:
+   var u=cx+sign_x*179
+   var off=fposmod(t*114.+i*147.,501.)
+   draw_line(Vector2(u,y+off),Vector2(u,y+minf(501.,off+46)),hue,4.)
+   draw_line(Vector2(u,y+257),Vector2(u-sign_x*52,y+257),hue,4.)
+  txt(data[0].to_upper(),cx,y+300,28,WHITE,1,.08,329)
+  for j in 2:txt(data[1+j],cx,y+332+j*25,20,Color("e0dafb"),1,0,329)
+  var buddy=Mutations.partner(id)
+  var fusion=""
+  var hint=""
+  if buddy>=0:
+   for pair in Mutations.FUSIONS:
+    if id!=pair[0] and id!=pair[1]:continue
+    if perks[buddy] and not perks[id]:fusion=pair[2]
+    elif not perks[buddy]:hint="Combina con "+cards[buddy][0]
+    else:hint="Activa · "+pair[2]
+  if fusion!="":
+   panel(cx-165,y+375,330,35,Color("533b22"))
+   txt("FUSIÓN  ·  "+fusion,cx,y+399,18,GOLD,1,.05,309)
+  elif hint!="":txt(hint,cx,y+398,17,hue,1,0,321)
+  elif data[4]>1:
+   for j in data[4]:
+    draw_rect(Rect2(cx-data[4]*17+j*34,y+388,30,6),hue if j<=perks[id] else Color("494761"))
+  var label="FUSIONAR" if fusion!="" else "ELEGIR"
+  if not mobile:label=str(i+1)+"    "+label
+  panel(cx-155,y+424,310,57,WHITE if over else (GOLD if fusion!="" else hue))
+  txt(label,cx,y+461,24,INK,1,.11)
+ if rerolls>0:btn("reroll","CAMBIAR OFERTA   ×"+str(rerolls),463,643,354,54,false,"",19)
+ else:txt("Reúne dos mutaciones compatibles para activar una fusión.",640,675,19,Color("d1c6ee"),1)
+
+func fusion_book():
+ txt("FUSIONES",640,78,46,WHITE,1,.1)
+ txt("Las dos mutaciones se combinan al instante. Las que ya tienes aparecen a color.",640,115,19,VIOLET,1)
+ for j in Mutations.FUSIONS.size():
+  var pair=Mutations.FUSIONS[j]
+  var x=55+594*(j%2)
+  var y=146+147*int(j/2)
+  var c=GOLD if j in fusions else WHITE
+  draw_rect(Rect2(x,y,574,130),Color("191530"))
+  draw_rect(Rect2(x,y,4,130),c)
+  for index in 2:
+   var id=pair[index]
+   var center=Vector2(x+44+80*index,y+65)
+   mutation_art(id,center,65)
+   if not perks[id]:draw_rect(Rect2(center-Vector2(33,33),Vector2(66,66)),Color(INK,.72))
+   else:draw_rect(Rect2(center-Vector2(33,33),Vector2(66,66)),LIME,false,2)
+  txt("+",x+84,y+71,18,c,1)
+  txt(pair[2].to_upper(),x+173,y+38,23,c,0,.08,386)
+  txt(cards[pair[0]][0]+" + "+cards[pair[1]][0],x+173,y+70,18,LIME,0,0,385)
+  txt(pair[3],x+173,y+100,17,WHITE,0,0,385)
+ btn("pause","VOLVER",490,608,300,66,true)
+
 func modal():
  draw_rect(Rect2(0,0,1280,720),Color(INK,.83))
- if mode=="cards":
-  txt("MUTACIÓN   /   NV. "+str(level),640,157,48,LIME,1,.12)
-  if rerolls>0:btn("reroll","CAMBIAR OFERTA   ×"+str(rerolls),490,610,300,54,false,"",18)
-  for i in 3:
-   var x=91+370*i
-   var data=cards[offer[i]]
-   panel(x,216,355,335,Color("312352"))
-   pic("a"+data[2],Vector2(x+177,314),132,Color(1.5,1.4,1.4))
-   txt(data[0],x+177,426,27,WHITE,1,.11)
-   txt(data[1],x+177,469,17,VIOLET,1,0,314)
-   btn("card"+str(i),str(i+1)+"   ELEGIR",x+26,510,300,62,true)
-   buttons.append({"id":"card"+str(i),"r":Rect2(x,216,355,320)})
+ if mode=="cards":mutation_cards()
+ elif mode=="recipes":fusion_book()
  elif mode=="shop":
   txt("ÓRGANOS   /   "+str(mass)+" BIOMASA",640,128,38,VIOLET,1)
   for i in 5:
@@ -659,6 +835,7 @@ func modal():
   txt(timer(elapsed)+"      /      "+str(kills)+" BAJAS      /      "+str(score)+" PUNTOS",640,303,23,WHITE,1)
   btn("play" if paused else "again","CONTINUAR" if paused else "REINTENTAR",478,360,324,68,true)
   btn("home","MENÚ PRINCIPAL",478,447,324,61)
+  if paused and planet!=4:btn("recipes","FUSIONES   %d / 6"%fusions.size(),478,529,324,61)
   audio_btn()
 func _draw():
  buttons.clear()

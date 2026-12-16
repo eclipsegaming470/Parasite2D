@@ -18,6 +18,8 @@ func synth(f,end,dur,noise=0.0):
  wave.data=data
  return wave
 func _ready():
+ sounds.spark=synth(1610.,90.,.23,.18)
+ sounds.fusion=synth(265.,1370.,.76)
  sounds.spell=synth(1250.,155.,.34,.05)
  sounds.shot=synth(790.,98.,.14)
  sounds.hit=synth(153.,30.,.21,.39)

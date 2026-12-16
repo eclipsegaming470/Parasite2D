@@ -2,6 +2,7 @@
 /.ohmygame/*
 !/.ohmygame/android_test.gd
 !/.ohmygame/gait_check.gd
+!/.ohmygame/mutations_test.gd
 /canvas/
 node_modules/
 android/build/

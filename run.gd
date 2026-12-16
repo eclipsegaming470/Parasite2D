@@ -22,16 +22,8 @@ const props=[
  ["11_9","11_10","11_6","11_8","14_18","11_8","14_10","14_18"],
  ["14_15","14_16","11_6","14_17","14_3","14_5","14_10","14_3"],
  ["13_0","13_3","13_4","13_5","13_7","14_18","14_10","14_3"]]
-const cards=[
- ["Cadencia","Dispara un 25 % más rápido","15_19"],
- ["Espinas","Añade una espina por ráfaga","15_14"],
- ["Tentáculos","Barre y empuja a tu alrededor","15_15"],
- ["Ácido","Tus disparos estallan en área","15_12"],
- ["Regeneración","Recupera 2 PV cada 5 s","14_18"],
- ["Magnetismo","Atrae orbes desde más lejos","14_17"],
- ["Simbiosis","Alcance de posesión +30 %","13_14"],
- ["Festín","Gana 60 de biomasa","12_7"],
- ["Frenesí","Daño +40 %, vida máxima −10 %","9_7"]]
+const Mutations=preload("res://mutations.gd")
+const cards=Mutations.CARDS
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
 var mode="home"
 var planet=0
@@ -66,6 +58,18 @@ var wave=1
 var stats=[]
 var perks=[]
 var offer=[]
+var fusions=[]
+var zones=[]
+var missiles=[]
+var allies=[]
+var shield=false
+var revived=false
+var memory=-1
+var elite_host=false
+var shell_max=1.
+var mutation_message=""
+var mutation_time=0.
+var serial=0
 var clocks={}
 var target={}
 var boss={}
@@ -92,7 +96,13 @@ func start():
  heading=Vector2.RIGHT
  look=1
  travel=0.
- for a in [bolts,mobs,items,fx,hazards,decor,marks,stats,perks]:a.clear()
+ for a in [bolts,mobs,items,fx,hazards,decor,marks,stats,perks,offer,fusions,zones,missiles,allies]:a.clear()
+ shield=false
+ revived=false
+ elite_host=false
+ serial=0
+ memory=-1
+ mutation_time=0.
  for i in 5:stats.append(0)
  for i in cards.size():perks.append(0)
  host=-1
@@ -114,6 +124,8 @@ func start():
  penalty=0
  target={}
  clocks={"volley":.56,"fire":0.,"shot":.15,"attack":0.,"immune":1.,"dash":0.,"boost":0.,"possess":0.,"spawn":0.,"notice":0.,"storm":4.,"hurt":0.,"jump":0.,"regen":5.,"whip":1.,"rest":0.,"escape":0.,"rumble":0.}
+ for key in ["chain","cloak","slow","memory","echo","clone","copy","shield","elite","electric","laser","missile","swarm","vortex","blood","status"]:
+  clocks[key]=0.
  mode="play"
  stick=-1
  for i in 237:
@@ -157,6 +169,15 @@ func spawn(i,p,thief=false):
  var life=80 if i==5 else lives[boss_world if i==4 else planet][i]
  if endless and i<4:life*=1.+.12*(wave-1+penalty)
  var e={"cast":0.,"recoil":0.,"walk":randf(),"moving":true,"i":i,"p":p,"h":float(life),"cap":life,"thief":thief,"wait":randf_range(2.4,6.5),"flash":0.,"charge":0.,"aim":Vector2.ZERO,"seed":randf()*9.,"dir":-1}
+ e.bleed=0.
+ e.poison=0.
+ e.elite=false
+ if i<4 and not thief:
+  serial+=1
+  if serial%11==0:
+   e.elite=true
+   e.cap*=1.5
+   e.h=e.cap
  mobs.append(e)
  if i<4:save("seen"+str(i),1)
  if i==4:
@@ -170,14 +191,18 @@ func drop(p,i):
  items.append({"p":p,"i":i})
 func effect(p,c,kind="burst",s=1.,dur=.34,v=Vector2.ZERO):
  fx.append({"p":p,"c":c,"k":kind,"s":s,"d":dur,"left":dur,"v":v})
-func damage(e,n,push=0.):
+func damage(e,n,push=0.,direct=true):
  if e.h<=0:return
  if e.i==4:n=90.*n/(90.+n*2.)
  e.h-=n
+ if direct and perks[9]>0:e.bleed=4.
+ if perks[12] and e.i<4 and not e.thief and not e.elite and e.h>0 and e.h<e.cap*.15:
+  effect(e.p,PINK,"fang",1.,.24)
+  e.h=0.
  if e.i==4 and planet==2 and not endless and pieces<3:e.h=maxf(e.h,e.cap*.15)
  if e.i<4 and not e.thief:e.p+=rel(e.p).normalized()*push
  e.flash=.1
- effect(e.p,WHITE,str(roundi(n)),.8,.52,Vector2(randf_range(-1.,1.),-2))
+ if direct and fx.size()<90:effect(e.p,WHITE,str(roundi(n)),.8,.52,Vector2(randf_range(-1.,1.),-2))
  if e.h>0:return
  mobs.erase(e)
  effect(e.p,GOLD if e.i>=4 else PINK,"burst",2. if e.i>=4 else 1.)
@@ -190,6 +215,11 @@ func damage(e,n,push=0.):
   pieces+=1
   say("Pieza recuperada")
  kills+=1
+ if perks[16]:
+  hp=minf(maxhp(),hp+perks[16])
+  effect(e.p,PINK,"drain",1.,.35,rel(e.p)*-1.)
+  if 3 in fusions:clocks.blood=4.
+ if perks[11]:zone(e.p,"spore",2.2,3.)
  fuel+=2
  mass+=6
  score+=10
@@ -207,15 +237,27 @@ func damage(e,n,push=0.):
   say("¡Jefe abatido!   +500")
 func hurt(n):
  if clocks.immune>0:return
+ if shield:
+  shield=false
+  clocks.shield=10.
+  clocks.immune=.72
+  effect(pos,CYAN,"burst",1.4)
+  return
  clocks.immune=.72
  clocks.hurt=.3
  clocks.rumble=.18
  sound.play("hit")
- n*=1.-.03*stats[3]
+ n*=(1.-.03*stats[3])*(.8 if perks[15] else 1.)*(1.1 if perks[31] else 1.)
  if host>=0:
   shell-=n
  else:hp-=n
- if hp<=0:finish(false)
+ if hp<=0 and perks[17] and not revived:
+  revived=true
+  hp=maxhp()*.5
+  clocks.immune=2.
+  effect(pos,GOLD,"burst",2.)
+  say("Muda de piel   /   Segunda vida")
+ elif hp<=0:finish(false)
 func finish(ok):
  mode="win" if ok else "lost"
  sound.music.stop()
@@ -225,20 +267,29 @@ func finish(ok):
  profile.save("user://parasite.cfg")
 func possess():
  if mode!="play":return
- if target.is_empty() or not mobs.has(target):
-  say("Acércate a un rival con 75 % de vida o menos" if host<0 else "Cambia de cuerpo al 40 % de vida")
+ if target.is_empty() or not mobs.has(target) or (host>=0 and shell>shell_max*.4 and clocks.chain<=0):
+  say(("Busca un rival al 90 % de vida o menos" if perks[21] else "Busca un rival al 75 % de vida o menos") if host<0 or clocks.chain>0 else "Cambia de cuerpo al 40 % de vida")
   return
  var e=target
+ var chained=clocks.chain>0
+ mobs.erase(e)
+ if host>=0:abandon()
  leap_from=pos
  travel=e.walk
  host=e.i
  shell=e.cap
+ shell_max=e.cap
+ elite_host=e.elite
+ clocks.elite=8. if elite_host else 0.
+ if perks[29]:
+  clocks.slow=3.
+  effect(e.p,CYAN,"ring",6.,.65)
  save("host"+str(host),1)
  effect(pos,CYAN,"ray",2.,.28,rel(e.p))
  pos+=rel(e.p)
- mobs.erase(e)
  target={}
- clocks.possess=10. if endless else .45
+ clocks.chain=2. if perks[20] and not chained else 0.
+ clocks.possess=0. if clocks.chain>0 else (10. if endless else .45)
  clocks.jump=.4
  clocks.immune=1.
  clocks.attack=0.
@@ -249,20 +300,44 @@ func dash():
  if mode!="play" or clocks.dash>0:return
  clocks.dash=2.1
  clocks.boost=.18
+ if perks[19]:clocks.cloak=2.
  clocks.immune=maxf(clocks.immune,.34)
  effect(pos,LIME,"burst",.85)
  sound.play("shot")
 func upgrade():
  mode="cards"
  stick=-1
- offer=range(cards.size())
- offer.shuffle()
- offer.resize(3)
+ offer=[]
+ for slot in 3:
+  var id=Mutations.draw(perks,offer)
+  if id<0:break
+  offer.append(id)
  sound.play("leap")
-func choose(i):
- var k=offer[i]
+
+func grant(k):
  perks[k]+=1
  if k==7:mass+=60
+ if k==8:hp=minf(hp,maxhp())
+ if k==18:shield=true
+ if k==30:clocks.copy=0.
+ for index in Mutations.FUSIONS.size():
+  var pair=Mutations.FUSIONS[index]
+  if index not in fusions and perks[pair[0]] and perks[pair[1]]:
+   fusions.append(index)
+   mutation_message="FUSIÓN   /   "+pair[2]
+   effect(pos,GOLD,"burst",1.8)
+   sound.play("fusion")
+func choose(i):
+ if mode!="cards" or i<0 or i>=offer.size():return
+ var k=offer[i]
+ mutation_message=cards[k][0]
+ grant(k)
+ if k==31:
+  var bonus=Mutations.draw(perks,[7,31])
+  if bonus<0:bonus=7
+  grant(bonus)
+  mutation_message=cards[bonus][0]+"   •   "+mutation_message
+ mutation_time=3.
  hp=minf(maxhp(),hp+3.)
  mode="play"
 func buy(i):
@@ -311,18 +386,191 @@ func walk_enemy(e,delta):
  if absf(delta.x)>.045*distance:e.dir=1 if delta.x>0 else -1
  var stride=[1.02,.95,1.24,1.14,2.18][e.i]
  e.walk=fposmod(e.walk+distance/stride,1.)
+func offset_between(a,b):
+ return (b-a+Vector2.ONE*26.).posmod(SIZE)-Vector2.ONE*26.
+
+func zone(p,kind,r,duration):
+ if zones.size()>=20:
+  for old in zones:
+   if old.kind=="spore":
+    zones.erase(old)
+    break
+ zones.append({"p":p,"kind":kind,"radius":r,"left":duration,"pulse":0.})
+
+func abandon():
+ if perks[23]:
+  memory=host
+  clocks.memory=6.
+ if perks[25]:
+  if allies.size()>=4:allies.pop_front()
+  allies.append({"p":pos,"unit":host,"left":8.,"shot":0.})
+ if perks[22]:
+  blast(pos,3.6,22.)
+  if 5 in fusions:zone(pos,"aftershock",3.6,.72)
+ host=-1
+ elite_host=false
+
+func blast(p,r,n):
+ effect(p,Color("ff6b26"),"burst",r*.68,.42)
+ sound.play("boom",-13)
+ for e in mobs.duplicate():
+  if offset_between(p,e.p).length()<r:damage(e,n,.5)
+
+func closest(p,r,skip=[]):
+ var found={}
+ var limit=r*r
+ for e in mobs:
+  if e in skip:continue
+  var d=offset_between(p,e.p).length_squared()
+  if d<limit:
+   found=e
+   limit=d
+ return found
+
+func lightning(origin,n):
+ var hit=[]
+ for j in 4:
+  var e=closest(origin,6. if j==0 else 4.5,hit)
+  if e.is_empty():break
+  hit.append(e)
+  effect(origin,CYAN,"arc",1.,.27,offset_between(origin,e.p))
+  origin=e.p
+  damage(e,n)
+ if not hit.is_empty():sound.play("spark",-16)
+
+func pierce(origin,direction,length,width,n,c,skip={}):
+ var axis=direction.normalized() if direction.length_squared()>.001 else heading
+ effect(origin,c,"beam",width,.2,axis*length)
+ for e in mobs.duplicate():
+  if e==skip:continue
+  var delta=offset_between(origin,e.p)
+  if delta.dot(axis)>0. and delta.dot(axis)<length and absf(delta.cross(axis))<width:
+   damage(e,n)
+
+func swarm_size():
+ return perks[27]*2+(4 if 4 in fusions and clocks.clone>0 else 0)
+func brood_point(j):
+ return pos+Vector2.RIGHT.rotated(elapsed*2.4+TAU*j/maxi(1,swarm_size()))*(1.55+.23*sin(elapsed*5.+j))
+func clone_point():
+ return pos+Vector2(-1.55*look,-.65)
+
+func process_mutations(dt):
+ mutation_time=maxf(0.,mutation_time-dt)
+ if perks[18] and clocks.shield<=0:shield=true
+ if perks[30] and clocks.copy<=0:
+  clocks.copy=12.
+  clocks.clone=5.
+  effect(clone_point(),VIOLET,"burst")
+ if 3 in fusions and clocks.blood>0:clocks.regen=maxf(0.,clocks.regen-2.*dt)
+ for a in allies.duplicate():
+  a.left-=dt
+  if a.left<=0:
+   allies.erase(a)
+   continue
+  var delta=offset_between(a.p,pos+Vector2.RIGHT.rotated(elapsed+a.unit*2.)*2.3)
+  a.p+=delta.limit_length(dt*6.)
+  a.shot-=dt
+  if a.shot<=0:
+   a.shot=.72
+   var victim=closest(a.p,7.)
+   if not victim.is_empty():
+    effect(a.p,CYAN,"ray",1.,.17,offset_between(a.p,victim.p))
+    damage(victim,7.)
+ for m in missiles.duplicate():
+  m.left-=dt
+  if m.target.h<=0 or not mobs.has(m.target):m.target=closest(m.p,9.)
+  if m.target.is_empty() or m.left<=0:
+   missiles.erase(m)
+   continue
+  var delta=offset_between(m.p,m.target.p)
+  m.dir=m.dir.lerp(delta.normalized(),minf(1.,dt*10.)).normalized()
+  m.p+=m.dir*dt*11.
+  if delta.length()<.65:
+   missiles.erase(m)
+   effect(m.p,PINK,"burst",.95)
+   damage(m.target,10.*perks[14])
+ for z in zones.duplicate():
+  z.left-=dt
+  if z.left<=0:
+   zones.erase(z)
+   continue
+  z.pulse-=dt
+  if z.kind=="aftershock":
+   if z.left<=.48 and z.pulse<=0:
+    z.pulse=.28
+    blast(z.p,z.radius,12.)
+   continue
+  if z.kind=="spore" and z.pulse>0:continue
+  z.pulse=.5
+  for e in mobs.duplicate():
+   var delta=offset_between(e.p,z.p)
+   if delta.length()>z.radius:continue
+   if z.kind=="spore":
+    e.poison=maxf(e.poison,2. if 0 in fusions else 1.)
+   elif e.i<4 and not e.thief:
+    e.p+=delta.limit_length(5.5*dt)
+ if clocks.status<=0 and (perks[9] or perks[11]):
+  clocks.status=.5
+  for e in mobs.duplicate():
+   if e.bleed>0:
+    e.bleed-=.5
+    damage(e,perks[9],0.,false)
+   if e.poison>0 and e.h>0:
+    if 0 in fusions and e.poison>1.:
+     var other=closest(e.p,2.8,[e])
+     if not other.is_empty() and other.poison<=0:
+      other.poison=e.poison-.5
+      effect(e.p,LIME,"ray",1.,.14,offset_between(e.p,other.p))
+    e.poison-=.5
+    damage(e,2.*perks[11],0.,false)
+
+func special_attacks(near,power):
+ if perks[10] and clocks.electric<=0:
+  lightning(pos,6.*power*perks[10])
+  clocks.electric=2.
+ if perks[13] and clocks.laser<=0:
+  pierce(pos,rel(near[0].p),12.,.78,18.*power*perks[13],Color("ff5935"))
+  sound.play("spark",-11)
+  clocks.laser=3.
+ if perks[14] and clocks.missile<=0:
+  for j in 2:
+   missiles.append({"p":pos,"target":near[j%near.size()],"dir":heading.rotated(-1.35+j*2.7),"left":2.})
+  clocks.missile=3.
+ if perks[27] and clocks.swarm<=0:
+  for j in swarm_size():
+   var p=brood_point(j)
+   var enemy=near[j%near.size()]
+   if enemy.h>0:
+    effect(p,GOLD,"ray",1.,.115,offset_between(p,enemy.p))
+    damage(enemy,2.5*power)
+  clocks.swarm=.95
+ if perks[28] and clocks.vortex<=0:
+  zone(near[0].p,"vortex",4.8,2.5)
+  clocks.vortex=7.
+
+func host_attack(unit,near,power):
+ if (planet*4+unit) in [2,3,5,6,8,9,10]:
+  if rel(near[0].p).length()<4.5:sweep(4.6,14.*power,CYAN)
+  else:return false
+ else:
+  var count=3 if planet==3 or unit==3 else (2 if planet==1 else 1)
+  for j in count:strike(near[j%near.size()],(9. if count==1 else 5.)*power,CYAN)
+ return true
+
 func combat(dt):
+ if clocks.slow>0:dt*=.45
  var near=[]
  var best=INF
  target={}
  var grid={}
- var can=clocks.possess<=0 and (host<0 or shell<=lives[planet][host]*.4)
+ var can=clocks.possess<=0 and (host<0 or clocks.chain>0 or shell<=shell_max*.4)
  for e in mobs.duplicate():
   var r=rel(e.p)
   var d=r.length()
   var i=e.i
   if d<7.:near.append(e)
-  if can and i<4 and not e.thief and d<=5.*(1.+perks[6]*.3+stats[4]*.03) and e.h<=e.cap*.75:
+  var threshold=.4 if e.elite else (.9 if perks[21] else .75)
+  if can and i<4 and not e.thief and (not e.elite or perks[26]) and d<=5.*(1.+perks[6]*.3+stats[4]*.03) and e.h<=e.cap*threshold:
    var priority=d-heading.dot(r.normalized())*.85
    if priority<best:
     target=e
@@ -335,6 +583,7 @@ func combat(dt):
    e.cast=maxf(0.,e.cast-dt)
    if e.cast==0:launch(e)
    continue
+  if clocks.cloak>0 and e.charge<=0:continue
   if not e.thief and e.charge<=0 and absf(r.x)>.22:e.dir=-1 if r.x>0 else 1
   e.wait-=dt
   var big=i==4
@@ -393,11 +642,15 @@ func combat(dt):
  near.sort_custom(func(a,b):return rel(a.p).length_squared()<rel(b.p).length_squared())
  var power=(1.+.4*perks[8]+.04*(level-1))*(1.+.03*stats[1])
  if clocks.shot<=0:
-  clocks.shot=.8/(1.+.25*perks[0])
+  clocks.shot=(.54 if 2 in fusions else .8)/(1.+.25*perks[0])
   clocks.fire=.18
   sound.play("shot",-13)
   for j in (1+perks[1]+int(stats[1]/2)):
    var e=near[j%near.size()]
+   if clocks.clone>0:
+    effect(clone_point(),VIOLET,"ray",1.,.18,offset_between(clone_point(),e.p))
+    damage(e,(3. if j==0 else 5.)*power)
+   if 2 in fusions:pierce(pos,rel(e.p),10.,.38,3.*power,GOLD,e)
    if e.i==4 and j>0 and near.size()==1:
     strike(e,2.*power,GOLD)
     continue
@@ -405,18 +658,19 @@ func combat(dt):
    if perks[3]>0 and j==0:
     effect(e.p,LIME,"ring",1.7)
     for a in near:
-     if rel(a.p).distance_to(rel(e.p))<1.7:damage(a,perks[3]*4.)
+     if offset_between(a.p,e.p).length()<1.7:
+      if 0 in fusions:a.poison=3.
+      damage(a,perks[3]*4.)
  if perks[2]>0 and clocks.whip<=0:
   sweep(3.4,10.*perks[2]*power,PINK)
+  effect(pos,PINK,"whip",3.4,.39)
+  if 1 in fusions:lightning(pos,8.*power)
   clocks.whip=1.7
  if host>=0 and clocks.attack<=0:
-  clocks.attack=.48/(1.+perks[0]*.12)
-  if (planet*4+host) in [2,3,5,6,8,9,10]:
-   if rel(near[0].p).length()<4.5:sweep(4.6,14.*power,CYAN)
-   else:clocks.attack=0.
-  else:
-   var count=3 if planet==3 or host==3 else (2 if planet==1 else 1)
-   for j in count:strike(near[j%near.size()],(9. if count==1 else 5.)*power,CYAN)
+  if host_attack(host,near,power*(1.6 if elite_host else 1.)):clocks.attack=.48/(1.+perks[0]*.12)
+ if clocks.memory>0 and clocks.echo<=0:
+  if host_attack(memory,near,power*.6):clocks.echo=.58
+ special_attacks(near,power)
 func smash(p):
  for m in marks.duplicate():
   if rel(m.p).distance_to(rel(p))<2.65:
@@ -426,7 +680,9 @@ func smash(p):
    sound.play("boom")
 func tick(dt):
  elapsed+=dt
+ var had_chain=clocks.chain>0
  for key in clocks:clocks[key]=maxf(0.,clocks[key]-dt)
+ if endless and had_chain and clocks.chain<=0:clocks.possess=8.
  shake=Vector2(randf_range(-1,1),randf_range(-1,1))*clocks.rumble*25.
  move=Vector2(Input.get_axis("ui_left","ui_right")+int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),Input.get_axis("ui_up","ui_down")+int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
  if stick!=-1:move=(tip-anchor).limit_length(56)/56.
@@ -445,13 +701,15 @@ func tick(dt):
   if a.left<=0:fx.erase(a)
  if planet==4:return
  if host>=0:
-  shell-=dt*lives[planet][host]*.042*(1.-stats[4]*.03)
-  if shell<=0:
-   host=-1
+  shell-=dt*shell_max*.042*(1.-stats[4]*.03)*(.6 if perks[24] else 1.)
+  if shell<=0 or (elite_host and clocks.elite<=0):
+   abandon()
+   clocks.chain=0.
    clocks.immune=1.4
    pos-=heading*1.35
    effect(pos,PINK,"burst",1.45)
    say("¡Expulsado! Busca otro cuerpo")
+ process_mutations(dt)
  if clocks.regen<=0:
   clocks.regen=5.
   hp=minf(maxhp(),hp+perks[4]*2.)
@@ -513,7 +771,7 @@ func tick(dt):
      fuel+=4
      mass+=5
      xp+=1
- advance_spells(dt)
+ advance_spells(dt*.45 if clocks.slow>0 else dt)
  if mode!="play":return
  combat(dt)
  if mode!="play":return
