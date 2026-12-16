@@ -14,7 +14,9 @@ Al subir de nivel, toca la tarjeta o pulsa 1, 2 o 3. Cada oferta evita duplicado
 
 Hay 32 mutaciones y seis fusiones automáticas por partida. Consulta las parejas y los efectos en **Pausa → Fusiones**. Los enemigos de élite se distinguen por el aro dorado y se pueden poseer durante 8 segundos con Usurpador cuando les queda un 40 % de vida o menos.
 
-El [catálogo](mutations.gd) sigue el orden de las dos láminas de ilustraciones, de izquierda a derecha y de arriba abajo. Conserva los índices al cambiar nombres o ajustar valores.
+Las ilustraciones siguen el estilo **low poly** de los sprites del juego. Usa siluetas claras, facetas triangulares amplias y sombras planas. Para el parásito, toma como referencia el [sprite principal](art/hero.png) con su caparazón marfil, ojos ámbar y tentáculos morados.
+
+El [catálogo](mutations.gd) sigue el orden de las láminas [1–16](art/mutations0.png) y [17–32](art/mutations1.png). Cada una tiene cuatro filas y cuatro columnas, de izquierda a derecha y de arriba abajo. Conserva los índices y comprueba la legibilidad a 206 px en las tarjetas y a 65 px en las fusiones.
 
 ## Desarrollo
 

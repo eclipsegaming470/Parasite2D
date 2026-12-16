@@ -736,7 +736,7 @@ func hud():
 func mutation_art(id,center,size):
  var sheet=tex("mutations"+str(int(id/16)))
  var cell=sheet.get_size()/4.
- var region=Rect2(Vector2(id%4,int(id%16/4))*cell,cell).grow(-4.)
+ var region=Rect2(Vector2(id%4,int(id%16/4))*cell,cell).grow(-1.)
  draw_texture_rect_region(sheet,Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size),region)
 
 func mutation_cards():
@@ -756,8 +756,8 @@ func mutation_cards():
   buttons.append({"id":"card"+str(i),"r":outer.merge(rect)})
   light(Vector2(cx,y+190),268,Color(hue,.11+.07*pulse))
   draw_rect(outer,Color("19152f"))
-  draw_rect(Rect2(cx-177,y+2,354,254),Color("04030a"))
-  mutation_art(id,Vector2(cx,y+140),222)
+  draw_rect(Rect2(cx-177,y+2,354,254),Color("020108"))
+  mutation_art(id,Vector2(cx,y+144),206)
   draw_rect(Rect2(cx-177,y+2,354,31),hue.darkened(.72))
   for j in tier+1:
    var u=cx-157+j*15
