@@ -29,7 +29,7 @@ flowchart LR
 Orden de las specs (cada una depende de la anterior; un commit por spec, el juego jugable en cada paso):
 1. [data/game-data-resources](../specs/data/game-data-resources/spec.md) (`en-revision`).
 2. [core/run-state](../specs/core/run-state/spec.md): estado de partida explícito (`en-revision`).
-3. [core/mutations](../specs/core/mutations/spec.md).
+3. [core/mutations](../specs/core/mutations/spec.md) (`en-revision`).
 4. [core/possession](../specs/core/possession/spec.md).
 5. [core/combat](../specs/core/combat/spec.md).
 6. [core/spawning](../specs/core/spawning/spec.md).

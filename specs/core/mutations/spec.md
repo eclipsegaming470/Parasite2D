@@ -1,5 +1,5 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [run-state]
 blocks: [possession]
 ---

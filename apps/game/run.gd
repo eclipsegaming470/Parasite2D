@@ -20,6 +20,8 @@ var cards=Mutations.CARDS
 # Fachada: mismas variables que antes, ahora guardadas en state (core/run_state.gd). Se quita en la spec run-composition.
 const RunStateScript=preload("res://core/run_state.gd")
 var state=RunStateScript.new()
+const MutationSystemScript=preload("res://core/mutation_system.gd")
+var mutation_core=_make_mutation_core()
 var mode:
  get:return state.mode
  set(v):state.mode=v
@@ -214,7 +216,7 @@ var critical_meter:
  set(v):state.critical_meter=v
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
 const SPELL=[Color("ff36c1"),Color("ffd02a"),Color("43e6ff"),Color("ff542b")]
-const PASS_REWARD=15
+const PASS_REWARD=MutationSystemScript.PASS_REWARD
 var notice=""
 var profile=ConfigFile.new()
 var sound=preload("res://sound.gd").new()
@@ -429,6 +431,12 @@ func need():
  return 4+state.level*2
 func ready_ship():
  return state.defeated and state.core and state.pieces==3 and state.fuel>=goals[state.planet]
+func _make_mutation_core():
+ var m=MutationSystemScript.new(state)
+ m.sound_requested.connect(func(n):sound.play(n))
+ m.message_requested.connect(func(text):say(text))
+ m.fusion_unlocked.connect(func():effect(state.pos,GOLD,"burst",1.8))
+ return m
 func say(s):
  notice=s
  state.clocks.notice=2.6
@@ -594,78 +602,14 @@ func dash():
  effect(state.pos,LIME,"burst",.85)
  sound.play("shot")
 func upgrade():
- state.mode="cards"
  stick=-1
- state.offer=[]
- for slot in 3:
-  var id=Mutations.draw(state.perks,state.offer)
-  if id<0:break
-  state.offer.append(id)
- state.bonus_id=Mutations.draw(state.perks,[7,31]) if 31 in state.offer else -1
- update_previews()
- sound.play("leap")
-
-func update_previews():
- state.previews.clear()
- for id in cards.size():
-  var next=state.perks.duplicate()
-  next[id]+=1
-  if id==31 and state.bonus_id>=0:next[state.bonus_id]+=1
-  state.previews.append(Mutations.modifiers(next,state.stats))
-
-func decline():
- if state.mode!="cards":return
- state.mass+=PASS_REWARD
- state.mode="play"
- say("Sin mutación   /   +%d de biomasa"%PASS_REWARD)
- sound.play("pick")
-
-func refresh_stats():
- state.mods=Mutations.modifiers(state.perks,state.stats)
- state.hp=minf(state.hp,maxhp())
- if state.host>=0:
-  var fraction=state.shell/state.shell_max
-  state.shell_max=state.host_base*state.mods.shell
-  state.shell=state.shell_max*fraction
-
-func grant(k):
- state.perks[k]+=1
- refresh_stats()
- if state.mode=="cards":update_previews()
- if k==7:
-  state.mass+=60
-  state.hp=maxf(1.,state.hp-4.)
- if k==18:state.shield=true
- if k==30:state.clocks.copy=0.
- for index in Mutations.FUSIONS.size():
-  var pair=Mutations.FUSIONS[index]
-  if index not in state.fusions and state.perks[pair[0]] and state.perks[pair[1]]:
-   state.fusions.append(index)
-   state.mutation_message="FUSIÓN   /   "+pair[2]
-   effect(state.pos,GOLD,"burst",1.8)
-   sound.play("fusion")
-func choose(i):
- if state.mode!="cards" or i<0 or i>=state.offer.size():return
- var k=state.offer[i]
- state.mode="play"
- state.mutation_message=cards[k][0]
- grant(k)
- if k==31:
-  var bonus=state.bonus_id if state.bonus_id>=0 else 7
-  grant(bonus)
-  state.mutation_message=cards[bonus][0]+"   •   "+state.mutation_message
- state.mutation_time=3.
- if k!=7 and not (k==31 and state.bonus_id<0):state.hp=minf(maxhp(),state.hp+3.)
- state.mode="play"
-func buy(i):
- var price=30+state.stats[i]*15
- if state.stats[i]<10 and state.mass>=price:
-  state.mass-=price
-  var previous=maxhp()
-  state.stats[i]+=1
-  refresh_stats()
-  state.hp+=maxhp()-previous
-  sound.play("pick")
+ mutation_core.upgrade()
+func update_previews():mutation_core.update_previews()
+func decline():mutation_core.decline()
+func refresh_stats():mutation_core.refresh_stats()
+func grant(k):mutation_core.grant(k)
+func choose(i):mutation_core.choose(i)
+func buy(i):mutation_core.buy(i)
 func danger(p,r,delay,kind=0):
  state.hazards.append({"kind":kind,"p":p,"r":r,"left":delay,"d":delay})
 func show_volley(origin,enemy,slot,count,clone=false):
@@ -780,11 +724,11 @@ func pierce(origin,direction,length,width,n,c,skip={}):
    damage(e,n,0.,true,"fire" if c!=GOLD else "shot")
 
 func swarm_size():
- return state.perks[27]*2+(4 if 4 in state.fusions and state.clocks.clone>0 else 0)
+ return mutation_core.swarm_size()
 func brood_point(j):
- return state.pos+Vector2.RIGHT.rotated(state.elapsed*2.4+TAU*j/maxi(1,swarm_size()))*(1.55+.23*sin(state.elapsed*5.+j))
+ return mutation_core.brood_point(j)
 func clone_point():
- return state.pos+Vector2(-1.55*state.look,-.65)
+ return mutation_core.clone_point()
 
 func process_mutations(dt):
  state.mutation_time=maxf(0.,state.mutation_time-dt)
