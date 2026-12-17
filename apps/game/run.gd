@@ -27,6 +27,10 @@ const PossessionSystemScript=preload("res://core/possession_system.gd")
 var possession_core=_make_possession_core()
 const CombatSystemScript=preload("res://core/combat_system.gd")
 var combat_core=_make_combat_core()
+const AttackSystemScript=preload("res://core/attack_system.gd")
+const EnemySystemScript=preload("res://core/enemy_system.gd")
+var attack_core=_make_attack_core()
+var enemy_core=EnemySystemScript.new(state,combat_core)
 var mode:
  get:return state.mode
  set(v):state.mode=v
@@ -220,7 +224,7 @@ var critical_meter:
  get:return state.critical_meter
  set(v):state.critical_meter=v
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
-const SPELL=[Color("ff36c1"),Color("ffd02a"),Color("43e6ff"),Color("ff542b")]
+const SPELL=Palette.SPELL
 const PASS_REWARD=MutationSystemScript.PASS_REWARD
 var notice=""
 var profile=ConfigFile.new()
@@ -351,6 +355,11 @@ func _make_combat_core():
  m.kill_counted.connect(func(key):profile.set_value("data",key,profile.get_value("data",key,0)+1))
  m.run_finished.connect(func(won):finish(won))
  return m
+func _make_attack_core():
+ var m=AttackSystemScript.new(state,combat_core,mutation_core)
+ m.volley_requested.connect(func(origin,enemy,slot,count,clone):show_volley(origin,enemy,slot,count,clone))
+ m.whip_requested.connect(func(p,radius):effect(p,PINK,"whip",radius,AttackArt.SWEEP))
+ return m
 func say(s):
  notice=s
  state.clocks.notice=2.6
@@ -402,8 +411,7 @@ func refresh_stats():mutation_core.refresh_stats()
 func grant(k):mutation_core.grant(k)
 func choose(i):mutation_core.choose(i)
 func buy(i):mutation_core.buy(i)
-func danger(p,r,delay,kind=0):
- state.hazards.append({"kind":kind,"p":p,"r":r,"left":delay,"d":delay})
+func danger(p,r,delay,kind=0):enemy_core.danger(p,r,delay,kind)
 func show_volley(origin,enemy,slot,count,clone=false):
  var delta=offset_between(origin,enemy.p)
  var kind=AttackArt.SPINE if state.perks[1] else AttackArt.DART
@@ -415,76 +423,19 @@ func show_volley(origin,enemy,slot,count,clone=false):
  var spread=slot-(count-1)*.5
  state.fx.back().bend=spread*minf(35.,96./count)
 
-func strike(e,power,color,slot=0,count=1):
- if color!=CYAN and (state.perks[0] or state.perks[1] or state.perks[3]):show_volley(state.pos,e,slot,count)
- else:effect(state.pos,color,"ray",1.,.13,rel(e.p))
- damage(e,power,.12,true,"host" if color==CYAN else "shot")
-func sweep(radius,power,color):
- if color!=PINK:effect(state.pos,color,"ring",radius)
- for e in state.mobs.duplicate():
-  if rel(e.p).length()<radius:damage(e,power,1.25,true,"whip" if color==PINK else "host")
-# A cast locks on before release. A dodge never redirects a spell.
-func launch(e):
- var world=state.boss_world if e.i==4 else state.planet
- var count=5 if e.i==4 else (3 if e.i==2 else 1)
- var speed=[7.8,9.,8.5,7.2][world]
- for index in count:
-  var dir=e.aim.rotated((index-(count-1)*.5)*.25)
-  state.bolts.append({"world":world,"p":e.p+dir*.48,"dir":dir,"speed":speed,"life":1.72,"age":0.,"boss":e.i==4,"strength":.65 if e.weak>0 else 1.})
- e.recoil=.18
- effect(e.p,SPELL[world],"ring",.75,.22)
- sound.play("spell",-13)
-func advance_spells(dt):
- for b in state.bolts.duplicate():
-  b.life-=dt
-  b.age+=dt
-  b.p+=b.dir*b.speed*dt
-  var hit=rel(b.p).length()<(.73 if b.boss else .57)
-  if hit or b.life<=0.:
-   state.bolts.erase(b)
-   effect(b.p,SPELL[b.world],"burst",.64 if hit else .34,.2)
-   if hit and state.clocks.boost<=0:hurt((6 if b.boss else 3)*b.strength)
-# Only powered movement advances the feet. Separation and knockback are slides.
-func walk_enemy(e,delta):
- e.p+=delta
- var distance=delta.length()
- e.moving=distance>.0001
- if not e.moving:return
- if absf(delta.x)>.045*distance:e.dir=1 if delta.x>0 else -1
- var stride=[1.02,.95,1.24,1.14,2.18][e.i]
- e.walk=fposmod(e.walk+distance/stride,1.)
+func strike(e,power,color,slot=0,count=1):attack_core.strike(e,power,color,slot,count)
+func sweep(radius,power,color):attack_core.sweep(radius,power,color)
+func launch(e):enemy_core.launch(e)
+func advance_spells(dt):enemy_core.advance_spells(dt)
+func walk_enemy(e,delta):enemy_core.walk_enemy(e,delta)
 func offset_between(a,b):
  return (b-a+Vector2.ONE*26.).posmod(SIZE)-Vector2.ONE*26.
 
 func zone(p,kind,r,duration):combat_core.zone(p,kind,r,duration)
-func blast(p,r,n):
- effect(p,Color("ff6b26"),"burst",r*.68,.42)
- sound.play("boom",-13)
- for e in state.mobs.duplicate():
-  if offset_between(p,e.p).length()<r:damage(e,n,.5,true,"fire")
-
+func blast(p,r,n):attack_core.blast(p,r,n)
 func closest(p,r,skip=[]):return combat_core.closest(p,r,skip)
-func lightning(origin,n):
- var hit=[]
- for j in 4:
-  var e=closest(origin,6. if j==0 else 4.5,hit)
-  if e.is_empty():break
-  hit.append(e)
-  effect(origin,CYAN,"arc",1.,.27,offset_between(origin,e.p))
-  origin=e.p
-  damage(e,n,0.,true,"shock")
- if not hit.is_empty():sound.play("spark",-16)
-
-func pierce(origin,direction,length,width,n,c,skip={}):
- var axis=direction.normalized() if direction.length_squared()>.001 else state.heading
- if c!=GOLD:effect(origin,c,"beam",width,.2,axis*length)
- else:effect(origin,c,"piercing",width,.21,axis*length)
- for e in state.mobs.duplicate():
-  if e==skip:continue
-  var delta=offset_between(origin,e.p)
-  if delta.dot(axis)>0. and delta.dot(axis)<length and absf(delta.cross(axis))<width:
-   damage(e,n,0.,true,"fire" if c!=GOLD else "shot")
-
+func lightning(origin,n):attack_core.lightning(origin,n)
+func pierce(origin,direction,length,width,n,c,skip={}):attack_core.pierce(origin,direction,length,width,n,c,skip)
 func swarm_size():
  return mutation_core.swarm_size()
 func brood_point(j):
@@ -492,225 +443,15 @@ func brood_point(j):
 func clone_point():
  return mutation_core.clone_point()
 
-func process_mutations(dt):
- state.mutation_time=maxf(0.,state.mutation_time-dt)
- if state.perks[18] and state.clocks.shield<=0:state.shield=true
- if state.perks[30] and state.clocks.copy<=0:
-  state.clocks.copy=12.
-  state.clocks.clone=5.
-  effect(clone_point(),VIOLET,"burst")
- if 3 in state.fusions and state.clocks.blood>0:state.clocks.regen=maxf(0.,state.clocks.regen-2.*dt)
- for a in state.allies.duplicate():
-  a.left-=dt
-  if a.left<=0:
-   state.allies.erase(a)
-   continue
-  var delta=offset_between(a.p,state.pos+Vector2.RIGHT.rotated(state.elapsed+a.unit*2.+a.get("side",0))*2.3)
-  a.p+=delta.limit_length(dt*6.)
-  a.shot-=dt
-  if a.shot<=0:
-   a.shot=.72
-   var victim=closest(a.p,7.)
-   if not victim.is_empty():
-    effect(a.p,CYAN,"ray",1.,.17,offset_between(a.p,victim.p))
-    damage(victim,3. if a.unit<0 else 7.)
- for m in state.missiles.duplicate():
-  m.left-=dt
-  if m.target.h<=0 or not state.mobs.has(m.target):m.target=closest(m.p,9.)
-  if m.target.is_empty() or m.left<=0:
-   state.missiles.erase(m)
-   continue
-  var delta=offset_between(m.p,m.target.p)
-  m.dir=m.dir.lerp(delta.normalized(),minf(1.,dt*10.)).normalized()
-  m.p+=m.dir*dt*11.
-  if delta.length()<.65:
-   state.missiles.erase(m)
-   effect(m.p,PINK,"burst",.95)
-   damage(m.target,10.*state.perks[14],0.,true,"fire")
- for z in state.zones.duplicate():
-  z.left-=dt
-  if z.left<=0:
-   state.zones.erase(z)
-   continue
-  z.pulse-=dt
-  if z.kind=="aftershock":
-   if z.left<=.48 and z.pulse<=0:
-    z.pulse=.28
-    blast(z.p,z.radius,12.)
-   continue
-  if z.kind=="spore" and z.pulse>0:continue
-  z.pulse=.5
-  for e in state.mobs.duplicate():
-   var delta=offset_between(e.p,z.p)
-   if delta.length()>z.radius:continue
-   if z.kind=="spore":
-    apply_state(e,"poison")
-   elif e.i<4 and not e.thief:
-    e.weak=2.5
-    e.p+=delta.limit_length(5.5*dt)
- if state.clocks.status<=0:
-  state.clocks.status=.5
-  status_tick()
-
-func special_attacks(near,power):
- if state.perks[10] and state.clocks.electric<=0:
-  lightning(state.pos,6.*power*state.perks[10])
-  state.clocks.electric=2.
- if state.perks[13] and state.clocks.laser<=0:
-  pierce(state.pos,rel(near[0].p),12.,.78,18.*power*state.perks[13],Color("ff5935"))
-  sound.play("spark",-11)
-  state.clocks.laser=3.
- if state.perks[14] and state.clocks.missile<=0:
-  for j in 2:
-   state.missiles.append({"p":state.pos,"target":near[j%near.size()],"dir":state.heading.rotated(-1.35+j*2.7),"left":2.})
-  state.clocks.missile=3.
- if state.perks[27] and state.clocks.swarm<=0:
-  for j in swarm_size():
-   var p=brood_point(j)
-   var enemy=near[j%near.size()]
-   if enemy.h>0:
-    effect(p,GOLD,"ray",1.,.115,offset_between(p,enemy.p))
-    damage(enemy,2.5*power,0.,true,"infection")
-  state.clocks.swarm=.95
- if state.perks[28] and state.clocks.vortex<=0:
-  zone(near[0].p,"vortex",4.8,2.5)
-  state.clocks.vortex=7.
-
-func host_attack(unit,near,power):
- if (state.planet*4+unit) in [2,3,5,6,8,9,10]:
-  if rel(near[0].p).length()<4.5:sweep(4.6,14.*power,CYAN)
-  else:return false
- else:
-  var count=3 if state.planet==3 or unit==3 else (2 if state.planet==1 else 1)
-  for j in count:strike(near[j%near.size()],(9. if count==1 else 5.)*power,CYAN)
- return true
-
+func process_mutations(dt):attack_core.process_mutations(dt)
+func special_attacks(near,power):attack_core.special_attacks(near,power)
+func host_attack(unit,near,power):return attack_core.host_attack(unit,near,power)
 func combat(dt):
  if state.clocks.slow>0:dt*=.45
- var near=[]
- var best=INF
- state.target={}
- var grid={}
- var can=state.clocks.possess<=0 and (state.host<0 or state.clocks.chain>0 or state.shell<=state.shell_max*.4)
- for e in state.mobs.duplicate():
-  var r=rel(e.p)
-  var d=r.length()
-  var i=e.i
-  if d<state.mods.range:near.append(e)
-  var threshold=.4 if e.elite else minf(1.,(.9 if state.perks[21] else .75)+(.12 if e.infection>0 else 0.))
-  if can and i<4 and not e.thief and (not e.elite or state.perks[26]) and d<=5.*(1.+state.perks[6]*.4+state.stats[4]*.03) and e.h<=e.cap*threshold:
-   var priority=d-state.heading.dot(r.normalized())*.85
-   if priority<best:
-    state.target=e
-    best=priority
-  e.flash-=dt
-  if i==5:continue
-  e.moving=false
-  if e.shock>0 and i<4:continue
-  e.recoil=maxf(0.,e.recoil-dt)
-  if e.cast>0:
-   e.cast=maxf(0.,e.cast-dt)
-   if e.cast==0:launch(e)
-   continue
-  if state.clocks.cloak>0 and e.charge<=0:continue
-  if not e.thief and e.charge<=0 and absf(r.x)>.22:e.dir=-1 if r.x>0 else 1
-  e.wait-=dt
-  var big=i==4
-  var speed=[2.15,1.22,1.72,1.55,2.35][i]*(1.+minf(.95,state.elapsed*.0018))
-  if e.ice>0:speed*=.75 if big else .4
-  if e.thief:
-   if d<7:
-    walk_enemy(e,r.normalized()*dt*(1.1 if e.ice>0 else 2.75))
-   continue
-  if not big and state.clocks.volley<=0 and e.charge<=0 and d>4. and d<9.5 and e.wait<5.4 and state.bolts.size()<10:
-   e.cast=.62
-   e.aim=-r.normalized()
-   e.wait=randf_range(6.,8.)
-   state.clocks.volley=maxf(.68,1.22-state.elapsed*.003)
-   continue
-  if d<15. and not big and e.charge<=0:
-   var cell=Vector2i((r/1.4).floor())
-   for offset in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-    if grid.has(cell+offset):
-     var diff=r-grid[cell+offset]
-     var space=1.36-diff.length()
-     if space>0:e.p+=diff.normalized()*space*minf(.5,dt*6.)
-   grid[cell]=r
-  if big and state.planet==2 and not state.endless and d<3.:smash(e.p)
-  if e.charge>0:
-   if absf(e.aim.x)>.045:e.dir=1 if e.aim.x>0 else -1
-   e.charge-=dt
-   if e.charge<.42:
-    e.p+=e.aim*dt*18.
-    if big and state.planet==2 and not state.endless:smash(e.p)
-  elif d<6 and e.wait<=0 and state.planet*4+i in [5,6,9,10,13,14,15] and not big:
-   e.wait=5.+randf()*3.
-   danger(state.pos,1.32,1.18)
-  elif d<8 and e.wait<=0 and (big or state.planet*4+i in [3,4,8,11,12]):
-   e.wait=3.2 if big else 5.
-   if big:
-    e.aim=-r.normalized()
-    launch(e)
-   if big and state.boss_world<=1:
-    if state.boss_world==0:
-     for j in [-1,0,1]:danger(state.pos+Vector2(j*2.7,0).rotated(state.elapsed),1.85,1.1,2)
-    else:
-     for j in 5:danger(state.pos+r.normalized()*(j-2)*2.,1.55,.85+j*.19,3)
-   elif big and state.boss_world==2 and d<3.4:
-    danger(e.p,3.7,.92,4)
-    if not state.endless:smash(e.p)
-   elif big and state.boss_world==3 and d>5.5:
-    for j in 6:danger(state.pos+Vector2.RIGHT.rotated(j*TAU/6.)*2.75,1.5,1.05)
-    danger(state.pos,1.55,1.4)
-   else:
-    e.aim=-r.normalized()
-    e.charge=1.22
-  elif d>.68:
-   walk_enemy(e,-r.normalized().rotated(sin(state.elapsed*(8. if e.mutant>0 else 2.)+e.seed)*(1.18 if e.mutant>0 else .19))*dt*speed)
-  if d<(1.45 if big else .8):hurt((8 if big else 3+i*.65)*(.65 if e.weak>0 else 1.))
+ var near=enemy_core.step(dt)
  if near.is_empty() or state.mode!="play":return
- near.sort_custom(func(a,b):return rel(a.p).length_squared()<rel(b.p).length_squared())
- var power=1.+.04*(state.level-1)
- if state.clocks.shot<=0:
-  state.clocks.shot=.8/state.mods.rate
-  state.clocks.fire=.18
-  sound.play("spines" if state.perks[1] else "shot",-13)
-  var volley=power*state.mods.shot
-  var count=1+state.perks[1]+int(state.stats[1]/2)
-  for j in count:
-   var e=near[j%near.size()]
-   if state.clocks.clone>0:
-    show_volley(clone_point(),e,j,count,true)
-    damage(e,(3. if j==0 else 5.)*volley)
-   if 2 in state.fusions:pierce(state.pos,rel(e.p),10.,.38,3.*volley,GOLD,e)
-   if e.i==4 and j>0 and near.size()==1:
-    strike(e,2.*volley,GOLD,j,count)
-    continue
-   strike(e,(3. if j==0 else 7.)*volley,LIME if j==0 else GOLD,j,count)
-   if state.perks[3]>0 and j==0:
-    sound.play("acid",-16)
-    for a in near:
-     if offset_between(a.p,e.p).length()<1.7:
-      if 0 in state.fusions:a.poison=3.
-      damage(a,state.perks[3]*4.,0.,true,"acid")
- if state.perks[2]>0 and state.clocks.whip<=0:
-  sweep(3.4,10.*state.perks[2]*power,PINK)
-  effect(state.pos,PINK,"whip",3.4,AttackArt.SWEEP)
-  sound.play("lash",-12)
-  if 1 in state.fusions:lightning(state.pos,8.*power)
-  state.clocks.whip=1.7
- if state.host>=0 and state.clocks.attack<=0:
-  if host_attack(state.host,near,power*state.mods.host*(1.6 if state.elite_host else 1.)):state.clocks.attack=.48/(1.+state.perks[0]*.12)
- if state.clocks.memory>0 and state.clocks.echo<=0:
-  if host_attack(state.memory,near,power*.6):state.clocks.echo=.58
- special_attacks(near,power)
-func smash(p):
- for m in state.marks.duplicate():
-  if rel(m.p).distance_to(rel(p))<2.65:
-   state.marks.erase(m)
-   state.pieces+=1
-   effect(m.p,GOLD,"burst",2.)
-   sound.play("boom")
+ attack_core.fire(near)
+func smash(p):enemy_core.smash(p)
 func tick(dt):
  state.elapsed+=dt
  var had_chain=state.clocks.chain>0

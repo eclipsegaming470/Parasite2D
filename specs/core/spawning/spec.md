@@ -1,6 +1,6 @@
 ---
 status: borrador
-depends_on: [combat]
+depends_on: [combat-attacks]
 blocks: [save]
 ---
 
