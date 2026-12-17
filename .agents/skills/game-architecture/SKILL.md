@@ -46,8 +46,8 @@ Dependencias: `view → core → data`. `core` nunca importa `view`. `services` 
 
 ## Migración del código existente
 Por pasos, una spec cada uno, con las pruebas actuales en verde y sin cambiar el comportamiento:
-1. Datos a recursos (`specs/data/game-data-resources/`).
-2. Partir `run.gd` en módulos de `core/` con un estado de partida explícito.
-3. `main.gd` deja de heredar de `run.gd` y lo usa por composición.
-4. Dibujado repartido en escenas de `view/`.
+1. Datos a recursos (`specs/data/game-data-resources/`): hecho, en revisión.
+2. Partir `run.gd` en módulos de `core/` y `services/` con un estado de partida explícito (`specs/core/`, `specs/services/`): hecho, en revisión.
+3. `main.gd` deja de heredar de `run.gd` y lo usa por composición (`specs/core/run-composition/`): hecho, en revisión.
+4. Dibujado repartido en escenas de `view/` (`specs/view/scenes/`): pendiente.
 Mientras tanto, el código nuevo ya sigue estas reglas. Los índices de especies y mutaciones están acoplados a guardados: no reordenes (ver `AGENTS.md`).

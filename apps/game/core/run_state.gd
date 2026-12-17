@@ -67,3 +67,10 @@ var best_combo: int = 0
 var reaction_id: int = -1
 var reaction_count: int = 0
 var critical_meter: int = 0
+
+# Estado de entrada y de aviso que reglas y vista comparten (sin leer nada del sistema).
+var shake: Vector2 = Vector2.ZERO
+var stick: int = -1
+var anchor: Vector2 = Vector2.ZERO
+var tip: Vector2 = Vector2.ZERO
+var notice: String = ""

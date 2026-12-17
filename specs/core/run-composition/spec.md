@@ -1,5 +1,5 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [save]
 blocks: [scenes]
 ---
@@ -12,10 +12,11 @@ Paso 3 de la migración de [arquitectura por capas](../../../docs/adr/2026-12-16
 Que `main.gd` deje de heredar de `run.gd` y use el estado y los módulos de `core/` por composición; quitar la fachada.
 
 ## Alcance
-- `main.gd` pasa de `extends "res://run.gd"` a tener una partida (`RunState` + módulos) y llamarla.
+- `main.gd` pasa de `extends "res://run.gd"` a `extends Node2D` con una partida (`game = Run.new()`, `state = game.state`) y la llama. `run.gd` pasa a `RefCounted`.
 - Reemplazar las referencias heredadas (`hp`, `mobs`, `planets`, `cards`, `perks`...) por accesos a la partida.
 - Actualizar las 5 pruebas (`.ohmygame/`) para que usen la partida y no `run.gd`.
-- Eliminar `run.gd` o dejarlo vacío de reglas.
+- `run.gd` queda como el montaje de la partida: conecta los módulos de `core/` por señales y fija el orden del fotograma. Sin reglas propias salvo ese orden.
+- Fuera de `run.gd` y a `main.gd` (vista): `project`, `screen`, la lectura de entrada (`input_move`); `shake`, `stick`, `anchor`, `tip` y `notice` pasan a `RunState`.
 
 ## Criterios de aceptación
 - **Given** el juego tras el cambio, **When** se juega un planeta completo, **Then** el comportamiento es idéntico al actual.

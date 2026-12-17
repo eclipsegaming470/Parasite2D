@@ -1,4 +1,4 @@
-extends Node2D
+extends RefCounted
 const Palette=preload("res://core/palette.gd")
 const LIME=Palette.LIME
 const PINK=Palette.PINK
@@ -34,212 +34,15 @@ var attack_core=_make_attack_core()
 var enemy_core=EnemySystemScript.new(state,combat_core)
 const WorldSystemScript=preload("res://core/world_system.gd")
 var world_core=_make_world_core()
-var mode:
- get:return state.mode
- set(v):state.mode=v
-var planet:
- get:return state.planet
- set(v):state.planet=v
-var endless:
- get:return state.endless
- set(v):state.endless=v
-var t:
- get:return state.t
- set(v):state.t=v
-var elapsed:
- get:return state.elapsed
- set(v):state.elapsed=v
-var pos:
- get:return state.pos
- set(v):state.pos=v
-var heading:
- get:return state.heading
- set(v):state.heading=v
-var move:
- get:return state.move
- set(v):state.move=v
-var mobs:
- get:return state.mobs
- set(v):state.mobs=v
-var bolts:
- get:return state.bolts
- set(v):state.bolts=v
-var travel:
- get:return state.travel
- set(v):state.travel=v
-var look:
- get:return state.look
- set(v):state.look=v
-var leap_from:
- get:return state.leap_from
- set(v):state.leap_from=v
-var items:
- get:return state.items
- set(v):state.items=v
-var fx:
- get:return state.fx
- set(v):state.fx=v
-var hazards:
- get:return state.hazards
- set(v):state.hazards=v
-var decor:
- get:return state.decor
- set(v):state.decor=v
-var marks:
- get:return state.marks
- set(v):state.marks=v
-var host:
- get:return state.host
- set(v):state.host=v
-var shell:
- get:return state.shell
- set(v):state.shell=v
-var hp:
- get:return state.hp
- set(v):state.hp=v
-var fuel:
- get:return state.fuel
- set(v):state.fuel=v
-var pieces:
- get:return state.pieces
- set(v):state.pieces=v
-var kills:
- get:return state.kills
- set(v):state.kills=v
-var score:
- get:return state.score
- set(v):state.score=v
-var mass:
- get:return state.mass
- set(v):state.mass=v
-var level:
- get:return state.level
- set(v):state.level=v
-var xp:
- get:return state.xp
- set(v):state.xp=v
-var wave:
- get:return state.wave
- set(v):state.wave=v
-var stats:
- get:return state.stats
- set(v):state.stats=v
-var perks:
- get:return state.perks
- set(v):state.perks=v
-var mods:
- get:return state.mods
- set(v):state.mods=v
-var previews:
- get:return state.previews
- set(v):state.previews=v
-var bonus_id:
- get:return state.bonus_id
- set(v):state.bonus_id=v
-var host_base:
- get:return state.host_base
- set(v):state.host_base=v
-var impact_scale:
- get:return state.impact_scale
- set(v):state.impact_scale=v
-var hit_pause:
- get:return state.hit_pause
- set(v):state.hit_pause=v
-var offer:
- get:return state.offer
- set(v):state.offer=v
-var fusions:
- get:return state.fusions
- set(v):state.fusions=v
-var zones:
- get:return state.zones
- set(v):state.zones=v
-var missiles:
- get:return state.missiles
- set(v):state.missiles=v
-var allies:
- get:return state.allies
- set(v):state.allies=v
-var shield:
- get:return state.shield
- set(v):state.shield=v
-var revived:
- get:return state.revived
- set(v):state.revived=v
-var memory:
- get:return state.memory
- set(v):state.memory=v
-var elite_host:
- get:return state.elite_host
- set(v):state.elite_host=v
-var shell_max:
- get:return state.shell_max
- set(v):state.shell_max=v
-var mutation_message:
- get:return state.mutation_message
- set(v):state.mutation_message=v
-var mutation_time:
- get:return state.mutation_time
- set(v):state.mutation_time=v
-var serial:
- get:return state.serial
- set(v):state.serial=v
-var clocks:
- get:return state.clocks
- set(v):state.clocks=v
-var target:
- get:return state.target
- set(v):state.target=v
-var boss:
- get:return state.boss
- set(v):state.boss=v
-var boss_world:
- get:return state.boss_world
- set(v):state.boss_world=v
-var rerolls:
- get:return state.rerolls
- set(v):state.rerolls=v
-var penalty:
- get:return state.penalty
- set(v):state.penalty=v
-var defeated:
- get:return state.defeated
- set(v):state.defeated=v
-var core:
- get:return state.core
- set(v):state.core=v
-var shop:
- get:return state.shop
- set(v):state.shop=v
-var combo:
- get:return state.combo
- set(v):state.combo=v
-var best_combo:
- get:return state.best_combo
- set(v):state.best_combo=v
-var reaction_id:
- get:return state.reaction_id
- set(v):state.reaction_id=v
-var reaction_count:
- get:return state.reaction_count
- set(v):state.reaction_count=v
-var critical_meter:
- get:return state.critical_meter
- set(v):state.critical_meter=v
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
 const SPELL=Palette.SPELL
 const PASS_REWARD=MutationSystemScript.PASS_REWARD
-var notice=""
 const SaveServiceScript=preload("res://services/save_service.gd")
 var save_service=SaveServiceScript.new()
 var profile:
  get:return save_service.config
  set(v):save_service.config=v
 var sound=preload("res://sound.gd").new()
-var stick=-1
-var anchor=Vector2.ZERO
-var tip=Vector2.ZERO
-var shake=Vector2.ZERO
 const ELEMENT=CombatSystemScript.ELEMENT
 const REACTIONS=CombatSystemScript.REACTIONS
 const COMBO_WINDOW=CombatSystemScript.COMBO_WINDOW
@@ -301,17 +104,11 @@ func start():
  for key in ["chain","cloak","slow","memory","echo","clone","copy","shield","elite","electric","laser","missile","swarm","vortex","blood","status","impact","combo","reaction","milestone"]:
   state.clocks[key]=0.
  state.mode="play"
- stick=-1
+ state.stick=-1
  world_core.populate()
  if sound.enabled:sound.music.play()
 func rel(p):
  return (p-state.pos+Vector2.ONE*26.).posmod(SIZE)-Vector2.ONE*26.
-func project(r):
- var k=49./(1.-r.y*.02788)
- var x=r.x*k
- return Vector2(640+x,380+r.y*k*.694+x*x*.00016)+shake
-func screen(p):
- return project(rel(p))
 func maxhp():
  return state.mods.life
 func need():
@@ -357,7 +154,7 @@ func _make_world_core():
   else:save_service.set_data(key,1))
  return m
 func say(s):
- notice=s
+ state.notice=s
  state.clocks.notice=2.6
 func spawn(i,p,thief=false):world_core.spawn(i,p,thief)
 func drop(p,i):world_core.drop(p,i)
@@ -377,7 +174,7 @@ func possess():possession_core.possess()
 func dash():possession_core.dash()
 func abandon():possession_core.abandon()
 func upgrade():
- stick=-1
+ state.stick=-1
  mutation_core.upgrade()
 func update_previews():mutation_core.update_previews()
 func decline():mutation_core.decline()
@@ -431,9 +228,7 @@ func tick(dt):
  for key in state.clocks:state.clocks[key]=maxf(0.,state.clocks[key]-dt)
  if state.clocks.combo<=0:state.combo=0
  if state.endless and had_chain and state.clocks.chain<=0:state.clocks.possess=8.
- shake=Vector2(randf_range(-1,1),randf_range(-1,1))*state.clocks.rumble*25.*state.impact_scale
- state.move=Vector2(Input.get_axis("ui_left","ui_right")+int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),Input.get_axis("ui_up","ui_down")+int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
- if stick!=-1:state.move=(tip-anchor).limit_length(56)/56.
+ state.shake=Vector2(randf_range(-1,1),randf_range(-1,1))*state.clocks.rumble*25.*state.impact_scale
  if state.move.length()>.1 and state.clocks.boost<=0:state.heading=state.move.normalized()
  if absf(state.heading.x)>.05:state.look=1 if state.heading.x>0 else -1
  var previous=state.pos

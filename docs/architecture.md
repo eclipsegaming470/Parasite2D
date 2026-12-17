@@ -3,16 +3,17 @@
 ```mermaid
 flowchart LR
   T[main.tscn] --> M[main.gd: interfaz, entrada, dibujado]
-  M -- extends --> R[run.gd: reglas de partida]
-  R --> Mu[mutations.gd]
-  R --> D[data/catalog.gd + .tres]
-  Mu --> D
-  R --> A[attack_art.gd]
+  M -- usa --> R[run.gd: monta la partida y ordena el fotograma]
+  R --> St[core/run_state.gd: estado]
+  R --> C[core/: mutaciones, posesión, daño, ataques, enemigos, mundo]
+  C --> St
+  C --> D[data/: catálogo y recursos .tres]
+  R --> Sv[services/save_service.gd] --> P[(user://parasite.cfg)]
+  M --> A[attack_art.gd]
   R --> S[sound.gd]
-  R --> P[(user://parasite.cfg)]
 ```
 
-Los datos de contenido (planetas, especies, mutaciones, rarezas) viven como recursos en `apps/game/data/`; `data/catalog.gd` los carga en orden de índice. Una sola escena; todo se dibuja por código. El mundo es un toro de 52 unidades proyectado en 2.5D (`project()`). Límite conocido: `run.gd` y `main.gd` (~1000 líneas cada uno) concentran casi todo, y `main.gd` hereda de `run.gd`.
+Una sola escena; todo se dibuja por código. Los datos de contenido viven como recursos en `apps/game/data/` y `data/catalog.gd` los carga en orden de índice. El mundo es un toro de 52 unidades (`core/torus.gd`) proyectado en 2.5D (`project()` en `main.gd`). `main.gd` (~1000 líneas) tiene una partida (`game = Run.new()`, estado en `state`), lee su estado para dibujar y le pasa la entrada; `run.gd` (~275 líneas) solo conecta los módulos de `core/` por señales y fija el orden del fotograma. Límite conocido: el dibujado sigue en un solo script (`main.gd`) y `run.gd` aún guarda una fachada de funciones y `profile`.
 
 # Arquitectura destino
 
@@ -35,5 +36,5 @@ Orden de las specs (cada una depende de la anterior; un commit por spec, el jueg
 5b. [core/combat-attacks](../specs/core/combat-attacks/spec.md) (`en-revision`): ataques, enemigos y bucle de combate.
 6. [core/spawning](../specs/core/spawning/spec.md) (`en-revision`).
 7. [services/save](../specs/services/save/spec.md) (`en-revision`).
-8. [core/run-composition](../specs/core/run-composition/spec.md): `main.gd` usa la partida por composición y se quita la fachada.
+8. [core/run-composition](../specs/core/run-composition/spec.md) (`en-revision`): `main.gd` usa la partida por composición.
 9. [view/scenes](../specs/view/scenes/spec.md): dibujado repartido en escenas.

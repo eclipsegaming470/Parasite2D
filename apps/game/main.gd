@@ -1,4 +1,21 @@
-extends "res://run.gd"
+extends Node2D
+const Run=preload("res://run.gd")
+const Palette=preload("res://core/palette.gd")
+const LIME=Palette.LIME
+const PINK=Palette.PINK
+const CYAN=Palette.CYAN
+const GOLD=Palette.GOLD
+const WHITE=Palette.WHITE
+const VIOLET=Palette.VIOLET
+const SPELL=Palette.SPELL
+const INK=Run.INK
+const ELEMENT=Run.ELEMENT
+const REACTIONS=Run.REACTIONS
+const COMBO_WINDOW=Run.COMBO_WINDOW
+const PASS_REWARD=Run.PASS_REWARD
+const AttackArt=Run.AttackArt
+const Mutations=Run.Mutations
+const organs=Run.organs
 const FONT=preload("res://art/Russo.ttf")
 const BASE=Vector2(640,360)
 const earth=["123847","6c3749","29346a","331630","362750"]
@@ -10,6 +27,8 @@ var poses={}
 var seats={}
 var buttons=[]
 var mouse=Vector2.ZERO
+var game=Run.new()
+var state=game.state
 var stars=[]
 var page=0
 var last_hover=""
@@ -29,14 +48,14 @@ func fit_safe_area():
 func _notification(what):
  if not is_node_ready() or not mobile:return
  if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
-  stick=-1
-  if mode=="play":mode="pause"
-  sound.music.stream_paused=true
-  profile.save("user://parasite.cfg")
+  state.stick=-1
+  if state.mode=="play":state.mode="pause"
+  game.sound.music.stream_paused=true
+  game.profile.save("user://parasite.cfg")
  elif what==NOTIFICATION_WM_GO_BACK_REQUEST:
-  match mode:
+  match state.mode:
    "home":
-    profile.save("user://parasite.cfg")
+    game.profile.save("user://parasite.cfg")
     get_tree().quit()
    "play":act("pause")
    "pause","shop":act("play")
@@ -45,9 +64,9 @@ func _notification(what):
    _:act("home")
 
 func _ready():
- add_child(sound)
- profile.load("user://parasite.cfg")
- sound.enabled=profile.get_value("options","sound",true)
+ add_child(game.sound)
+ game.profile.load("user://parasite.cfg")
+ game.sound.enabled=game.profile.get_value("options","sound",true)
  if mobile:
   get_viewport().size_changed.connect(fit_safe_area)
   fit_safe_area.call_deferred()
@@ -71,22 +90,23 @@ func tex(id):
  if not images.has(id):images[id]=load("res://art/"+id+".png")
  return images[id]
 func _process(dt):
- t+=dt
- card_seconds=card_seconds+dt if mode=="cards" else 0.
- if mode=="play":
-  var paused_time=minf(hit_pause,dt)
-  hit_pause-=paused_time
+ state.t+=dt
+ card_seconds=card_seconds+dt if state.mode=="cards" else 0.
+ if state.mode=="play":
+  var paused_time=minf(state.hit_pause,dt)
+  state.hit_pause-=paused_time
   var remaining=minf(dt-paused_time,.15)
-  while remaining>0 and mode=="play" and hit_pause<=0:
-   tick(minf(remaining,.033))
+  while remaining>0 and state.mode=="play" and state.hit_pause<=0:
+   state.move=input_move()
+   game.tick(minf(remaining,.033))
    remaining-=.033
- sound.music.stream_paused=mode!="play" or not sound.enabled
- var field=mode in ["play","pause","lost","win","cards","shop","recipes","metrics","reactions"]
+ game.sound.music.stream_paused=state.mode!="play" or not game.sound.enabled
+ var field=state.mode in ["play","pause","lost","win","cards","shop","recipes","metrics","reactions"]
  bg.material.set_shader_parameter("field",field)
  if field:
-  bg.material.set_shader_parameter("origin",pos)
-  bg.material.set_shader_parameter("soil",Color(earth[planet]))
-  bg.material.set_shader_parameter("moss",Color(grass[planet]))
+  bg.material.set_shader_parameter("origin",state.pos)
+  bg.material.set_shader_parameter("soil",Color(earth[state.planet]))
+  bg.material.set_shader_parameter("moss",Color(grass[state.planet]))
  mouse=Vector2(-50,-50) if mobile else get_local_mouse_position()
  var hover=""
  for b in buttons:
@@ -98,21 +118,21 @@ func _process(dt):
 func _input(e):
  if e is InputEventKey and e.pressed and not e.echo:
   if e.keycode in [KEY_ESCAPE,KEY_P]:
-   if mode=="play":act("pause")
-   elif mode in ["pause","shop"]:act("play")
-   elif mode in ["recipes","metrics","reactions"]:act("pause")
-   elif mode!="cards":act("home")
-  elif mode=="play":
-   if e.keycode==KEY_SPACE:possess()
-   if e.keycode==KEY_SHIFT:dash()
-   if e.keycode==KEY_E and rel(shop).length()<2.4 and planet<4:act("shop")
-  elif mode=="cards" and e.keycode==KEY_0:decline()
-  elif mode=="cards" and e.keycode in [KEY_1,KEY_2,KEY_3]:choose(e.keycode-KEY_1)
+   if state.mode=="play":act("pause")
+   elif state.mode in ["pause","shop"]:act("play")
+   elif state.mode in ["recipes","metrics","reactions"]:act("pause")
+   elif state.mode!="cards":act("home")
+  elif state.mode=="play":
+   if e.keycode==KEY_SPACE:game.possess()
+   if e.keycode==KEY_SHIFT:game.dash()
+   if e.keycode==KEY_E and game.rel(state.shop).length()<2.4 and state.planet<4:act("shop")
+  elif state.mode=="cards" and e.keycode==KEY_0:game.decline()
+  elif state.mode=="cards" and e.keycode in [KEY_1,KEY_2,KEY_3]:game.choose(e.keycode-KEY_1)
   elif e.keycode==KEY_ENTER:
-   if mode=="home":act("campaign")
-   elif mode=="select":act("world0")
-   elif mode in ["lost","win"]:start()
-   elif mode=="pause":act("play")
+   if state.mode=="home":act("campaign")
+   elif state.mode=="select":act("world0")
+   elif state.mode in ["lost","win"]:game.start()
+   elif state.mode=="pause":act("play")
  if e is InputEventScreenTouch or (e is InputEventMouseButton and e.button_index==1 and e.device!=-1):
   var id=e.index if e is InputEventScreenTouch else 99
   var point=to_local(e.position)
@@ -121,51 +141,51 @@ func _input(e):
     if b.r.grow(4. if mobile else 0.).has_point(point):
      act(b.id)
      return
-   if mode=="play" and stick<0 and (not mobile or point.x<800):
-    stick=id
-    anchor=point
-    tip=anchor
-  elif stick==id:stick=-1
- if (e is InputEventScreenDrag and stick==e.index) or (e is InputEventMouseMotion and stick==99):tip=to_local(e.position)
+   if state.mode=="play" and state.stick<0 and (not mobile or point.x<800):
+    state.stick=id
+    state.anchor=point
+    state.tip=state.anchor
+  elif state.stick==id:state.stick=-1
+ if (e is InputEventScreenDrag and state.stick==e.index) or (e is InputEventMouseMotion and state.stick==99):state.tip=to_local(e.position)
 func act(id):
- if mode=="cards" and not (id.begins_with("card") or id in ["pass","reroll"]):return
- if id=="possess":possess();return
- if id=="dash":dash();return
- stick=-1
- sound.play("ui",-12)
+ if state.mode=="cards" and not (id.begins_with("card") or id in ["pass","reroll"]):return
+ if id=="possess":game.possess();return
+ if id=="dash":game.dash();return
+ state.stick=-1
+ game.sound.play("ui",-12)
  match id:
   "campaign","survival":
-   endless=id=="survival"
-   mode="select"
-  "again":start()
-  "pass":decline()
+   state.endless=id=="survival"
+   state.mode="select"
+  "again":game.start()
+  "pass":game.decline()
   "impact":
-   impact_scale=0. if impact_scale==1. else (.5 if impact_scale==0. else 1.)
-   profile.set_value("options","impact",impact_scale)
-   profile.save("user://parasite.cfg")
+   state.impact_scale=0. if state.impact_scale==1. else (.5 if state.impact_scale==0. else 1.)
+   game.profile.set_value("options","impact",state.impact_scale)
+   game.profile.save("user://parasite.cfg")
   "reroll":
-   if mode=="cards" and rerolls>0:
-    rerolls-=1
+   if state.mode=="cards" and state.rerolls>0:
+    state.rerolls-=1
     card_seconds=0.
-    upgrade()
+    game.upgrade()
   "sound":
-   sound.enabled=not sound.enabled
-   profile.set_value("options","sound",sound.enabled)
-   profile.save("user://parasite.cfg")
-   if sound.enabled and mode=="pause" and not sound.music.playing:sound.music.play()
+   game.sound.enabled=not game.sound.enabled
+   game.profile.set_value("options","sound",game.sound.enabled)
+   game.profile.save("user://parasite.cfg")
+   if game.sound.enabled and state.mode=="pause" and not game.sound.music.playing:game.sound.music.play()
   "next":page=(page+1)%4
   "prev":page=(page+3)%4
   "home":
-   profile.save("user://parasite.cfg")
-   mode=id
-   sound.music.stop()
+   game.profile.save("user://parasite.cfg")
+   state.mode=id
+   game.sound.music.stop()
   _:
    if id.begins_with("world"):
-    planet=int(id.right(1))
-    start()
-   elif id.begins_with("card"):choose(int(id.right(1)))
-   elif id.begins_with("buy"):buy(int(id.right(1)))
-   else:mode=id
+    state.planet=int(id.right(1))
+    game.start()
+   elif id.begins_with("card"):game.choose(int(id.right(1)))
+   elif id.begins_with("buy"):game.buy(int(id.right(1)))
+   else:state.mode=id
 func txt(s,x,y,sz,c=WHITE,align=0,slant=0.,limit=1500.):
  s=str(s)
  var w=FONT.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x
@@ -197,16 +217,16 @@ func mounted(index,frame,p,width,flip,tint):
  var seat=p+seats[index][frame]*Vector2(face,1.)*width
  # Keep the tentacles wrapping down across the shoulders while the shell rides above.
  var scale_ratio=.61 if index in [1,3,10,16] else .56
- var clock=elapsed if mode in ["play","pause","cards","shop","win","lost"] else t
+ var clock=state.elapsed if state.mode in ["play","pause","cards","shop","win","lost"] else state.t
  var cycle=TAU*frame/24.
  var lean=.06*sin(cycle*2.-.75) if frame<24 else .035*sin(clock*4.)
  var radius=width*scale_ratio
  var center=seat+Vector2(-.047*face,-.11)*radius
  var air=0.
- if mode=="play" and width>90. and clocks.jump>0:
-  var u=clampf(1.-clocks.jump/.4,0.,1.)
+ if state.mode=="play" and width>90. and state.clocks.jump>0:
+  var u=clampf(1.-state.clocks.jump/.4,0.,1.)
   air=sin(u*PI)
-  center=(screen(leap_from)-Vector2(0,48)).lerp(center,u)-Vector2(0,air*84.)
+  center=(screen(state.leap_from)-Vector2(0,48)).lerp(center,u)-Vector2(0,air*84.)
   radius=lerpf(102.,radius,u)
  var f=24+int(clock*13.)%24
  if frame>=48:f=frame
@@ -270,26 +290,26 @@ func audio_btn():
  draw_circle(p,25,Color(WHITE,.36),false,1.6,true)
  draw_set_transform(p)
  poly([-13,-4,-8,-4,0,-11,0,11,-8,4,-13,4],WHITE)
- if sound.enabled:
+ if game.sound.enabled:
   for j in [7,12]:draw_arc(Vector2.ZERO,j,-.85,.85,20,LIME,2.4,true)
  else:draw_line(Vector2(-12,12),Vector2(12,-12),PINK,3,true)
  draw_set_transform(Vector2.ZERO)
 func space():
  for a in stars:
-  var p=Vector2(fposmod(a.x-t*5.*a.z,1280),a.y)
-  var c=Color(WHITE,.38+.28*sin(a.x+t*2.))
+  var p=Vector2(fposmod(a.x-state.t*5.*a.z,1280),a.y)
+  var c=Color(WHITE,.38+.28*sin(a.x+state.t*2.))
   draw_circle(p,a.z*1.9,c)
   if a.z>.94:
    draw_line(p-Vector2(0,6),p+Vector2(0,6),c,1.4)
    draw_line(p-Vector2(5,0),p+Vector2(5,0),c,1.4)
  for j in 12:
-  var p=Vector2(fposmod(j*829.-t*90.,1620.)-150,fposmod(j*121.+t*35.,820.)-50)
+  var p=Vector2(fposmod(j*829.-state.t*90.,1620.)-150,fposmod(j*121.+state.t*35.,820.)-50)
   draw_line(p,p+Vector2(110,-43),Color(VIOLET,.21),1.+j%3,true)
 func home():
  var p=Vector2(930,353)
  light(p,498,Color("ba8016f9"))
  for j in 20:
-  var v=Vector2.RIGHT.rotated(j*2.4+t*.025)
+  var v=Vector2.RIGHT.rotated(j*2.4+state.t*.025)
   draw_colored_polygon(PackedVector2Array([p+v*170,p+v*(315+j%5*46),p+v.rotated(.05+j%3*.035)*220]),Color(PINK,.32) if j%3==0 else Color(VIOLET,.18))
  draw_circle(p,261,Color("fb348c"))
  var disk=PackedVector2Array()
@@ -300,20 +320,20 @@ func home():
   shades.append(GOLD.lerp(PINK,.5+v.y*.5))
  draw_polygon(disk,shades)
  for j in 3:
-  draw_arc(p,267+j*10,t*.3+j*2.,t*.3+j*2.+1.7,90,Color(WHITE,.5),2,true)
+  draw_arc(p,267+j*10,state.t*.3+j*2.,state.t*.3+j*2.+1.7,90,Color(WHITE,.5),2,true)
  draw_set_transform(p,-.39,Vector2(1,.33))
  draw_arc(Vector2.ZERO,381,0,TAU,128,PINK,13,true)
  draw_arc(Vector2.ZERO,394,0,TAU,128,Color(WHITE,.8),3,true)
  draw_set_transform(Vector2.ZERO)
- var h=p+Vector2(14*sin(t*.75),16*sin(t*1.72)+9)
- var angle=.07*sin(t*1.25)-.075
- var pose=24+int(t*12.)%24
+ var h=p+Vector2(14*sin(state.t*.75),16*sin(state.t*1.72)+9)
+ var angle=.07*sin(state.t*1.25)-.075
+ var pose=24+int(state.t*12.)%24
  sprite(20,pose,h+Vector2(9,19),702,true,Color("a5070423"),false,angle)
  sprite(20,pose,h,702,true,Color.WHITE,false,angle)
  for offset in [Vector2(-82,-1),Vector2(-165,-25)]:
   light(h+offset.rotated(angle),44,Color(1.,.36,.015,.4))
  for j in 24:
-  var v=Vector2.RIGHT.rotated(j*2.34+t*.09)
+  var v=Vector2.RIGHT.rotated(j*2.34+state.t*.09)
   var a=p+v*(307.+sin(j*17.)*66.)
   var k=4+j%6
   draw_colored_polygon(PackedVector2Array([a-v*k,a+v.orthogonal()*k*.6,a+v*k*1.7]),LIME if j%3==0 else PINK)
@@ -332,7 +352,7 @@ func header(title):
  panel(60,116,145,7,PINK)
  btn("home","VOLVER",1050,51,165,46,false,"",18)
 func selection():
- header("SUPERVIVENCIA" if endless else "CAMPAÑA")
+ header("SUPERVIVENCIA" if state.endless else "CAMPAÑA")
  txt("ELIGE TU PLANETA",640,179,22,LIME,1,.11)
  for j in 5:
   var x=51+j*237
@@ -345,11 +365,11 @@ func selection():
   draw_texture_rect_region(a,Rect2(x,212,226,218),Rect2(100,0,250,250))
   txt("0"+str(j+1),x+15,253,26,c)
   light(Vector2(x+113,398),126,Color("9625074f"))
-  if j<4:sprite(j*5+4,int(t*28.)%24 if on else 24+int(t*12.)%24,Vector2(x+113,371),194,true)
+  if j<4:sprite(j*5+4,int(state.t*28.)%24 if on else 24+int(state.t*12.)%24,Vector2(x+113,371),194,true)
   else:pic("a13_4",Vector2(x+113,380),171)
-  txt(planets[j],x+113,497,18,WHITE,1,0,207)
+  txt(game.planets[j],x+113,497,18,WHITE,1,0,207)
   var k=str(j)
-  var info="VISTA PREVIA" if j==4 else ("RÉCORD   "+str(profile.get_value("data",k+"best",0)) if endless else ("COMPLETADO" if profile.get_value("data",k+"won",0) else str(goals[j])+"  COMBUSTIBLE"))
+  var info="VISTA PREVIA" if j==4 else ("RÉCORD   "+str(game.profile.get_value("data",k+"best",0)) if state.endless else ("COMPLETADO" if game.profile.get_value("data",k+"won",0) else str(game.goals[j])+"  COMBUSTIBLE"))
   txt(info,x+113,533,14,c,1)
   draw_rect(Rect2(x,565,226,55),c if on else Color("322654"))
   txt("EXPLORAR" if j==4 else "JUGAR   >>",x+113,600,20,INK if on else WHITE,1,.12)
@@ -358,21 +378,21 @@ func archive():
  header("ARCHIVO XENOBIOLÓGICO")
  btn("prev","<",355,154,65,46)
  btn("next",">",860,154,65,46)
- txt(planets[page],640,189,28,LIME,1)
+ txt(game.planets[page],640,189,28,LIME,1)
  for i in 5:
   var x=49+i*238
   var key=str(page)
-  var n=profile.get_value("data",key+"kills"+str(i),0)
-  var seen=profile.get_value("data",key+"seen"+str(i),0)
+  var n=game.profile.get_value("data",key+"kills"+str(i),0)
+  var seen=game.profile.get_value("data",key+"seen"+str(i),0)
   var opened=n>=(20 if i<4 else 1)
-  var taken=profile.get_value("data",key+"host"+str(i),0)
+  var taken=game.profile.get_value("data",key+"host"+str(i),0)
   panel(x,245,228,355,Color("201939"))
-  txt(species[page][i] if seen else "???",x+115,293,20,WHITE,1,0,201)
+  txt(game.species[page][i] if seen else "???",x+115,293,20,WHITE,1,0,201)
   var center=Vector2(x+114,397)
-  sprite(page*5+i,int(t*28.)%24,center,167,false,Color.WHITE if opened else INK)
-  if opened and taken:sprite(page*5+i,int(t*28.)%24,center+Vector2(52,35),110,false,Color.WHITE,true)
+  sprite(page*5+i,int(state.t*28.)%24,center,167,false,Color.WHITE if opened else INK)
+  if opened and taken:sprite(page*5+i,int(state.t*28.)%24,center+Vector2(52,35),110,false,Color.WHITE,true)
   txt(str(n)+" BAJAS",x+114,521,18,LIME if opened else VIOLET,1)
-  txt(str(lives[page][i])+" PV" if opened else ("JEFE" if i==4 else "REQUIERE 20"),x+114,558,15,WHITE,1)
+  txt(str(game.lives[page][i])+" PV" if opened else ("JEFE" if i==4 else "REQUIERE 20"),x+114,558,15,WHITE,1)
 func help():
  header("CÓMO JUGAR")
  var lines=[
@@ -391,8 +411,8 @@ func help():
   txt(lines[j][1],103,237+j*96,19,WHITE,0,0,1070)
 func field_view():
  var layer=[]
- for d in decor:
-  var r=rel(d.p)
+ for d in state.decor:
+  var r=game.rel(d.p)
   var p=project(r)
   if absf(p.x-640)>790 or p.y< -40 or p.y>990 or r.y>12:continue
   var s=d.s*49./(1.-r.y*.02788)
@@ -401,25 +421,25 @@ func field_view():
   pic(d.id,p-Vector2(0,s*.34),s,Color(1.45,1.34,1.64,alpha),d.p.x<0)
  for j in 90:
   var a=stars[j]
-  var p=screen(Vector2(a.x,a.y)+Vector2(sin(t+a.x),cos(t*.84+a.x))*.24)
+  var p=screen(Vector2(a.x,a.y)+Vector2(sin(state.t+a.x),cos(state.t*.84+a.x))*.24)
   if not Rect2(0,0,1280,720).has_point(p):continue
   light(p,12,Color(LIME,.25))
   draw_circle(p,a.z*3,Color(WHITE,.65))
- if planet!=4:
-  landmark(shop,"a14_1",109,VIOLET,"ÓRGANOS",mass>=30)
-  if not endless:
-   landmark(Vector2.ZERO,"a13_2",158,CYAN,"SEMILLA",ready_ship())
-   for m in marks:
+ if state.planet!=4:
+  landmark(state.shop,"a14_1",109,VIOLET,"ÓRGANOS",state.mass>=30)
+  if not state.endless:
+   landmark(Vector2.ZERO,"a13_2",158,CYAN,"SEMILLA",game.ready_ship())
+   for m in state.marks:
     var id="a9_"+str(m.i+2)
-    if planet==1 and m.i==2:id="a9_0"
-    if planet==2:id="a9_16"
-    if planet!=3:landmark(m.p,id,114 if planet==2 else 80,GOLD,"",true)
- for a in items:
+    if state.planet==1 and m.i==2:id="a9_0"
+    if state.planet==2:id="a9_16"
+    if state.planet!=3:landmark(m.p,id,114 if state.planet==2 else 80,GOLD,"",true)
+ for a in state.items:
   var p=screen(a.p)
   if absf(p.x-640)>680 or absf(p.y-360)>395:continue
   var c=[CYAN,PINK,GOLD][a.i]
   oval(p,10,Color(INK,.5))
-  p.y-=13.+4.*sin(t*5.+a.p.x)
+  p.y-=13.+4.*sin(state.t*5.+a.p.x)
   light(p,36,Color(c,.72))
   if a.i==1:
    draw_circle(p,11,PINK)
@@ -429,7 +449,7 @@ func field_view():
    var w=6 if a.i==0 else 9
    poly([p.x-w,p.y,p.x,p.y-w*1.6,p.x+w,p.y,p.x,p.y+w*1.6],c)
    draw_line(p-Vector2(1,w),p-Vector2(w*.6,0),WHITE,2.)
- for a in hazards:
+ for a in state.hazards:
   var p=screen(a.p)
   if a.kind==1:
    pic("a9_5",p-Vector2(0,129),136,Color(1.6,1.65,2.))
@@ -443,7 +463,7 @@ func field_view():
   oval(p,a.r*52*(1.-a.left/a.d),WHITE,2)
   txt("!",p.x,p.y,30,WHITE,1)
  draw_zones()
- for e in mobs:
+ for e in state.mobs:
   var p=screen(e.p)
   if e.i>=4 or e.thief:indicator(p,PINK if e.i==4 else GOLD)
   if absf(p.x-640)>780 or p.y< -60 or p.y>950:continue
@@ -455,21 +475,21 @@ func field_view():
  layer.sort_custom(func(a,b):return a.p.y<b.p.y)
  for o in layer:creature(o.p,o.e)
  # Anchor the sweep to the cast location, between the enemies and rider.
- for f in fx:
+ for f in state.fx:
   if f.k=="whip":
    AttackArt.lash(self,screen(f.p)-Vector2(0,22),1.-f.left/f.d,f.s*116.)
  creature(project(Vector2.ZERO),{})
  mutation_view()
- for f in fx:
+ for f in state.fx:
   var k=f.left/f.d
   var p=screen(f.p)
   var c=Color(f.c,minf(1.,k*2.))
   match f.k:
    "fall":fall_view(f,p,k)
    "bolt":
-    var bolts=PackedVector2Array([p,p+Vector2(19,-70),p+Vector2(-17,-56),p+Vector2(0,-146)])
-    draw_polyline(bolts,CYAN,18*k,true)
-    draw_polyline(bolts,WHITE,8*k,true)
+    var bolt_points=PackedVector2Array([p,p+Vector2(19,-70),p+Vector2(-17,-56),p+Vector2(0,-146)])
+    draw_polyline(bolt_points,CYAN,18*k,true)
+    draw_polyline(bolt_points,WHITE,8*k,true)
    "burst":
     light(p,113*k*f.s,c)
     oval(p,65*(1.-k)*f.s,c,5*k)
@@ -490,7 +510,7 @@ func field_view():
     var end=screen(f.p+f.v)
     var pts=PackedVector2Array()
     for j in 10:
-     pts.append(p.lerp(end,j/9.)-Vector2(0,35)+Vector2(0,0 if j in [0,9] else sin(j*1.8+t*66.)*14.))
+     pts.append(p.lerp(end,j/9.)-Vector2(0,35)+Vector2(0,0 if j in [0,9] else sin(j*1.8+state.t*66.)*14.))
     draw_polyline(pts,c,8.*k,true)
     draw_polyline(pts,WHITE,2.*k,true)
    "drain":
@@ -519,55 +539,55 @@ func field_view():
     p+=f.v*42*(1.-k)
     txt(f.k,p.x+1,p.y-71,21,Color(INK,c.a),1,.12)
     txt(f.k,p.x,p.y-74,21,c,1,.12)
- for b in bolts:spell_view(b)
- if clocks.hurt>0:draw_rect(Rect2(0,0,1280,720),Color(PINK,clocks.hurt*.6))
+ for b in state.bolts:spell_view(b)
+ if state.clocks.hurt>0:draw_rect(Rect2(0,0,1280,720),Color(PINK,state.clocks.hurt*.6))
 func mutation_view():
- var center=screen(pos)-Vector2(0,46)
- if shield:
+ var center=screen(state.pos)-Vector2(0,46)
+ if state.shield:
   light(center,85,Color(CYAN,.26))
   draw_circle(center,64,Color(CYAN,.32),false,2.,true)
-  for j in 3:draw_arc(center,64,elapsed*2+j*TAU/3.,elapsed*2+j*TAU/3.+1.28,22,CYAN,3,true)
- if clocks.cloak>0:oval(screen(pos),61,Color(LIME,.66),3.)
- if clocks.slow>0:
+  for j in 3:draw_arc(center,64,state.elapsed*2+j*TAU/3.,state.elapsed*2+j*TAU/3.+1.28,22,CYAN,3,true)
+ if state.clocks.cloak>0:oval(screen(state.pos),61,Color(LIME,.66),3.)
+ if state.clocks.slow>0:
   draw_rect(Rect2(0,0,1280,720),Color(CYAN,.055))
   for j in 12:
    var v=Vector2.RIGHT.rotated(j*TAU/12.)*Vector2(1,.54)
-   draw_line(screen(pos)+v*95,screen(pos)+v*108,CYAN,3.)
- if clocks.clone>0:
-  var p=screen(clone_point())-Vector2(0,40)
+   draw_line(screen(state.pos)+v*95,screen(state.pos)+v*108,CYAN,3.)
+ if state.clocks.clone>0:
+  var p=screen(game.clone_point())-Vector2(0,40)
   light(p,68,Color(VIOLET,.65))
-  sprite(20,int(elapsed*23.)%24,p,93,look<0,Color(.58,.75,1.45,.8))
- for j in swarm_size():
-  var p=screen(brood_point(j))-Vector2(0,38+9*sin(elapsed*9.+j))
+  sprite(20,int(state.elapsed*23.)%24,p,93,state.look<0,Color(.58,.75,1.45,.8))
+ for j in game.swarm_size():
+  var p=screen(game.brood_point(j))-Vector2(0,38+9*sin(state.elapsed*9.+j))
   light(p,31,Color(GOLD,.66))
-  sprite(20,int(elapsed*31.+j)%24,p,36,look<0,Color(1.4,1.,.53))
- for a in allies:
+  sprite(20,int(state.elapsed*31.+j)%24,p,36,state.look<0,Color(1.4,1.,.53))
+ for a in state.allies:
   var p=screen(a.p)
   oval(p,33,CYAN,2.)
-  if a.unit<0:sprite(20,int(elapsed*28.)%24,p-Vector2(0,19),49,look<0,Color(1.2,.75,1.5))
-  else:sprite(planet*5+a.unit,int(elapsed*24.)%24,p-Vector2(0,32),84,look<0,Color(.52,1.45,1.4,.84))
- for m in missiles:
+  if a.unit<0:sprite(20,int(state.elapsed*28.)%24,p-Vector2(0,19),49,state.look<0,Color(1.2,.75,1.5))
+  else:sprite(state.planet*5+a.unit,int(state.elapsed*24.)%24,p-Vector2(0,32),84,state.look<0,Color(.52,1.45,1.4,.84))
+ for m in state.missiles:
   var p=screen(m.p)-Vector2(0,31)
   var tail=screen(m.p-m.dir*.8)-Vector2(0,31)
   light(p,43,Color(PINK,.6))
-  AttackArt.projectile(self,AttackArt.MISSILE,p,(p-tail).angle(),74.,elapsed)
+  AttackArt.projectile(self,AttackArt.MISSILE,p,(p-tail).angle(),74.,state.elapsed)
 
 func draw_zones():
- for z in zones:
+ for z in state.zones:
   var p=screen(z.p)
   var r=z.radius*49.
   if z.kind=="spore":
    oval(p,r,Color(LIME,.13))
    for j in 11:
-    var v=Vector2.RIGHT.rotated(j*2.4+elapsed*.86)*Vector2(1,.5)
-    var dust=p+v*(r*.09*j)-Vector2(0,fposmod(elapsed*22+j*7,51))
+    var v=Vector2.RIGHT.rotated(j*2.4+state.elapsed*.86)*Vector2(1,.5)
+    var dust=p+v*(r*.09*j)-Vector2(0,fposmod(state.elapsed*22+j*7,51))
     draw_circle(dust,3+j%4,Color(LIME,.55))
   elif z.kind=="vortex":
    oval(p,r,Color(VIOLET,.14))
    oval(p,54,INK)
    draw_set_transform(p,0,Vector2(1,.54))
    for j in 4:
-    var a=elapsed*4.+j*PI*.5
+    var a=state.elapsed*4.+j*PI*.5
     var spiral=PackedVector2Array()
     for step in 28:
      spiral.append(Vector2.RIGHT.rotated(a-step*.11)*(27.+(r-27.)*step/28.))
@@ -579,11 +599,11 @@ func landmark(loc,id,size,c,label,guide):
  var p=screen(loc)
  if guide:indicator(p,c)
  if absf(p.x-640)>790 or absf(p.y-360)>540:return
- var s=size/(1.-rel(loc).y*.02788)
+ var s=size/(1.-game.rel(loc).y*.02788)
  oval(p,s*.48,Color(INK,.52))
  oval(p,s*.47,c,2)
  light(p,s,Color(c,.34))
- pic(id,p-Vector2(0,s*.4+sin(t*3.)*3.),s,Color(1.48,1.46,1.56))
+ pic(id,p-Vector2(0,s*.4+sin(state.t*3.)*3.),s,Color(1.48,1.46,1.56))
  if label!="":
   panel(p.x-53,p.y+10,106,24,Color(INK,.85))
   txt(label,p.x,p.y+28,14,c,1)
@@ -606,11 +626,11 @@ func spell_view(b):
  draw_line(tail,p,Color(c,.29),18*k,true)
  for j in 6:
   var f=j/6.
-  var pt=p-v*len_px*f+v.orthogonal()*sin(elapsed*23.-j)*f*9.
+  var pt=p-v*len_px*f+v.orthogonal()*sin(state.elapsed*23.-j)*f*9.
   draw_circle(pt,k*(9.-f*8.),Color(c,1.-f*.65))
  if b.world==1:
   var pts=PackedVector2Array()
-  for j in 9:pts.append(p.lerp(tail,j/8.)+v.orthogonal()*sin(j*2.4+elapsed*40.)*7.)
+  for j in 9:pts.append(p.lerp(tail,j/8.)+v.orthogonal()*sin(j*2.4+state.elapsed*40.)*7.)
   draw_polyline(pts,WHITE,3,true)
  draw_set_transform(p,v.angle(),Vector2.ONE*k)
  if b.world==2:
@@ -623,20 +643,20 @@ func spell_view(b):
  else:
   draw_circle(Vector2.ZERO,12,c)
   draw_circle(Vector2.ZERO,7,WHITE)
-  draw_arc(Vector2.ZERO,15,elapsed*10.,elapsed*10.+4.,18,WHITE,2,true)
+  draw_arc(Vector2.ZERO,15,state.elapsed*10.,state.elapsed*10.+4.,18,WHITE,2,true)
  draw_set_transform(Vector2.ZERO)
 func creature(p,e):
  var me=e.is_empty()
- var i=host if me else e.i
- var s=((123. if host>=0 else 111.) if me else [83.,95.,102.,115.,215.,149.][i])*(1.+.00082*(p.y-380))
- var index=20 if i<0 else ((boss_world if i==4 else planet)*5+i)
- var flip=look<0 if me else e.dir<0
+ var i=state.host if me else e.i
+ var s=((123. if state.host>=0 else 111.) if me else [83.,95.,102.,115.,215.,149.][i])*(1.+.00082*(p.y-380))
+ var index=20 if i<0 else ((state.boss_world if i==4 else state.planet)*5+i)
+ var flip=state.look<0 if me else e.dir<0
  var q=p-Vector2(0,s*.39)
- var frame=24+int(elapsed*12.+(0. if me else e.seed))%24
+ var frame=24+int(state.elapsed*12.+(0. if me else e.seed))%24
  if me:
-  if move.length()>.08:frame=int(travel*24.)
-  if clocks.boost>0:frame=53
-  elif clocks.fire>0 and move.length()<.08:frame=48+clampi(int((.18-clocks.fire)*44.),0,7)
+  if state.move.length()>.08:frame=int(state.travel*24.)
+  if state.clocks.boost>0:frame=53
+  elif state.clocks.fire>0 and state.move.length()<.08:frame=48+clampi(int((.18-state.clocks.fire)*44.),0,7)
  elif i<5:
   if e.moving:frame=int(e.walk*24.)
   if e.charge>0:frame=51 if e.charge>.42 else 53
@@ -644,21 +664,21 @@ func creature(p,e):
   if e.recoil>0:frame=52+clampi(int((.18-e.recoil)*22.),0,3)
  oval(p,s*.44,Color(INK,.44))
  oval(p,s*.28,Color(INK,.4))
- var chosen=not me and target==e
+ var chosen=not me and state.target==e
  if me or chosen or e.thief:
   var c=LIME if me else (CYAN if chosen else GOLD)
   light(p,s,Color(c,.44))
   oval(p,s*.47,c,3.5)
   if me:
-   var v=heading*Vector2(1,.56)
+   var v=state.heading*Vector2(1,.56)
    draw_set_transform(p+v*(s*.58),v.angle())
    poly([-6,-8,10,0,-6,8,-2,0],LIME)
    draw_set_transform(Vector2.ZERO)
   else:
-   var y=q.y-s*.56-8*sin(t*6)
+   var y=q.y-s*.56-8*sin(state.t*6)
    poly([q.x-12,y-16,q.x+12,y-16,q.x,y-3],c)
   if i<5:
-   for j in 6:sprite(index,frame,q+Vector2.RIGHT.rotated(j*TAU/6.)*2.7,s,flip,c*Color(9.,9.,9.,1.),me and host>=0)
+   for j in 6:sprite(index,frame,q+Vector2.RIGHT.rotated(j*TAU/6.)*2.7,s,flip,c*Color(9.,9.,9.,1.),me and state.host>=0)
  if not me and e.elite:
   oval(p,s*.47,GOLD,2.)
   txt("ÉLITE",q.x,q.y-s*.55-3,14,GOLD,1)
@@ -666,11 +686,11 @@ func creature(p,e):
  if i==5:pic("a13_14",q,s)
  else:
   var tint=Color(2.2,2.2,2.2) if not me and e.flash>0 else Color.WHITE
-  if me and clocks.cloak>0:tint=Color(.4,1.,.7,.46)
-  sprite(index,frame,q,s,flip,tint,me and host>=0)
+  if me and state.clocks.cloak>0:tint=Color(.4,1.,.7,.46)
+  sprite(index,frame,q,s,flip,tint,me and state.host>=0)
   if not me and e.cast>0:
    var progress=1.-e.cast/.62
-   var hue=SPELL[planet]
+   var hue=SPELL[state.planet]
    var mouth=screen(e.p+e.aim*.48)-Vector2(0,31)
    var spread=1 if e.i==2 else 0
    for j in range(-spread,spread+1):
@@ -679,7 +699,7 @@ func creature(p,e):
    light(mouth,71*progress,hue)
    draw_circle(mouth,5.+10.*progress,hue)
    draw_circle(mouth,3.+5.*progress,WHITE)
-   draw_arc(mouth,28.-10.*progress,elapsed*6.,elapsed*6.+progress*TAU,30,WHITE,2,true)
+   draw_arc(mouth,28.-10.*progress,state.elapsed*6.,state.elapsed*6.+progress*TAU,30,WHITE,2,true)
  if not me and i!=5:state_view(e,p,q,s)
  if not me and (e.h<e.cap or e.thief or i==5):
   bar(p.x-24,q.y-s*.5,48,6,e.h/e.cap,CYAN if chosen else PINK)
@@ -691,7 +711,7 @@ func shard(p,v,w,c):
  draw_colored_polygon(PackedVector2Array([p,mid-side,p+v]),c.darkened(.38))
 
 func state_view(e,p,q,s):
- var phase=elapsed*3.+e.seed
+ var phase=state.elapsed*3.+e.seed
  var radius=s*.34
  if e.weak>0:
   oval(p,radius*1.35,Color("21183da8"))
@@ -774,15 +794,15 @@ func fall_view(f,p,k):
   shard(q+delta,v*k*(1.6 if f.style=="ice" else 1.),(5+j%4)*k,c.lightened(.24 if j%2 else 0.))
 
 func streak_hud():
- if combo>=2:
-  var hue=GOLD if combo>=5 else CYAN
+ if state.combo>=2:
+  var hue=GOLD if state.combo>=5 else CYAN
   panel(908,117,266,68,Color(INK,.92))
-  txt("MASACRE" if combo>=50 else "COMBO",927,146,17,hue,0,0,92)
-  txt(str(combo),1053,146,21,WHITE,1,0,51)
-  txt(("×%.1f"%multiplier()).replace(".",","),1152,148,25+int(clocks.milestone*5),hue,2,0,71)
-  bar(929,161,222,8,clocks.combo/COMBO_WINDOW,hue)
- if clocks.reaction>0:
-  var data=REACTIONS[reaction_id]
+  txt("MASACRE" if state.combo>=50 else "COMBO",927,146,17,hue,0,0,92)
+  txt(str(state.combo),1053,146,21,WHITE,1,0,51)
+  txt(("×%.1f"%game.multiplier()).replace(".",","),1152,148,25+int(state.clocks.milestone*5),hue,2,0,71)
+  bar(929,161,222,8,state.clocks.combo/COMBO_WINDOW,hue)
+ if state.clocks.reaction>0:
+  var data=REACTIONS[state.reaction_id]
   panel(26,186,298,42,Color(INK,.91))
   txt(data[0].to_upper(),175,214,19,ELEMENT[data[3]],1,.08,271)
 
@@ -808,63 +828,63 @@ func timer(a):
  return "%02d:%02d"%[int(a)/60,int(a)%60]
 func hud():
  btn("pause","II",1187,22,75,72 if mobile else 51,false,"",25)
- if mobile or stick>=0:
-  var pad=anchor if stick>=0 else Vector2(147,512)
+ if mobile or state.stick>=0:
+  var pad=state.anchor if state.stick>=0 else Vector2(147,512)
   draw_circle(pad,72,Color(INK,.46))
   draw_circle(pad,67,Color(WHITE,.42),false,3,true)
   for j in 4:
    var axis=Vector2.RIGHT.rotated(j*PI/2.)
    draw_line(pad+axis*52,pad+axis*63,Color(WHITE,.6),4,true)
-  var thumb=pad+(tip-anchor).limit_length(56) if stick>=0 else pad
+  var thumb=pad+(state.tip-state.anchor).limit_length(56) if state.stick>=0 else pad
   draw_circle(thumb,30,Color(WHITE,.46))
   draw_circle(thumb,30,Color(WHITE,.82),false,2,true)
- if planet==4:
-  txt(planets[4]+"   /   VISTA PREVIA",44,57,22)
+ if state.planet==4:
+  txt(game.planets[4]+"   /   VISTA PREVIA",44,57,22)
   return
  panel(23,18,336,86,Color(INK,.9))
- sprite(20 if host<0 else planet*5+host,27,Vector2(71,60),83,false,Color.WHITE,host>=0)
- txt("PARÁSITO D" if host<0 else species[planet][host].to_upper(),117,46,18,WHITE,0,.1,144)
- txt("%d / %d"%[ceili(hp),ceili(maxhp())],335,45,16,LIME,2)
- bar(115,56,216,13,hp/maxhp(),LIME)
- if host>=0:bar(115,77,216,9,shell/shell_max,CYAN)
+ sprite(20 if state.host<0 else state.planet*5+state.host,27,Vector2(71,60),83,false,Color.WHITE,state.host>=0)
+ txt("PARÁSITO D" if state.host<0 else game.species[state.planet][state.host].to_upper(),117,46,18,WHITE,0,.1,144)
+ txt("%d / %d"%[ceili(state.hp),ceili(game.maxhp())],335,45,16,LIME,2)
+ bar(115,56,216,13,state.hp/game.maxhp(),LIME)
+ if state.host>=0:bar(115,77,216,9,state.shell/state.shell_max,CYAN)
  else:txt("SIN HUÉSPED",115,90,13,VIOLET)
  panel(22,111,302,33,Color(INK,.9))
- txt("NV. "+str(level),40,134,16)
- bar(105,123,196,8,float(xp)/need(),VIOLET)
+ txt("NV. "+str(state.level),40,134,16)
+ bar(105,123,196,8,float(state.xp)/game.need(),VIOLET)
  panel(471,16,338,70,Color(INK,.89))
- txt(timer(elapsed),640,53,31,WHITE,1,.08)
- txt(("OLEADA   "+str(wave)) if endless else planets[planet].to_upper(),640,75,15,CYAN,1)
- if not boss.is_empty():
-  bar(444,117,392,13,boss.h/boss.cap,PINK)
-  txt(species[boss_world][4].to_upper()+("   "+timer(clocks.escape) if endless else ""),640,109,17,WHITE,1)
+ txt(timer(state.elapsed),640,53,31,WHITE,1,.08)
+ txt(("OLEADA   "+str(state.wave)) if state.endless else game.planets[state.planet].to_upper(),640,75,15,CYAN,1)
+ if not state.boss.is_empty():
+  bar(444,117,392,13,state.boss.h/state.boss.cap,PINK)
+  txt(game.species[state.boss_world][4].to_upper()+("   "+timer(state.clocks.escape) if state.endless else ""),640,109,17,WHITE,1)
  panel(901,18,275,86,Color(INK,.9))
- txt("PUNTOS" if endless else "COMBUSTIBLE",921,47,16,GOLD)
- txt(str(score) if endless else "%d / %d"%[fuel,goals[planet]],1152,47,18,WHITE,2)
+ txt("PUNTOS" if state.endless else "COMBUSTIBLE",921,47,16,GOLD)
+ txt(str(state.score) if state.endless else "%d / %d"%[state.fuel,game.goals[state.planet]],1152,47,18,WHITE,2)
  txt("BIOMASA",921,73,16,VIOLET)
- txt(mass,1152,73,18,WHITE,2)
- bar(922,85,228,6,float(fuel)/goals[planet] if not endless else fmod(elapsed,60.)/60.,GOLD)
- if not endless:
+ txt(state.mass,1152,73,18,WHITE,2)
+ bar(922,85,228,6,float(state.fuel)/game.goals[state.planet] if not state.endless else fmod(state.elapsed,60.)/60.,GOLD)
+ if not state.endless:
   panel(22,621,468,77,Color(INK,.88))
-  var s=missions[planet] if pieces<3 or not core else ("Vuelve a la Semilla" if ready_ship() else ("Reúne combustible" if defeated else "Derrota al jefe"))
+  var s=game.missions[state.planet] if state.pieces<3 or not state.core else ("Vuelve a la Semilla" if game.ready_ship() else ("Reúne combustible" if state.defeated else "Derrota al jefe"))
   txt(s,44,651,18,WHITE,0,0,422)
-  txt(("PILARES  " if planet==2 else "PIEZAS  ")+str(pieces)+"/3     "+("JEFE EN "+timer(90-elapsed) if elapsed<90 else ("JEFE ABATIDO" if defeated else "JEFE ACTIVO")),44,680,16,GOLD)
+  txt(("PILARES  " if state.planet==2 else "PIEZAS  ")+str(state.pieces)+"/3     "+("JEFE EN "+timer(90-state.elapsed) if state.elapsed<90 else ("JEFE ABATIDO" if state.defeated else "JEFE ACTIVO")),44,680,16,GOLD)
  streak_hud()
- if mutation_time>0:
+ if state.mutation_time>0:
   panel(362,200,556,38,Color(INK,.9))
-  txt(mutation_message,640,226,20,GOLD,1,.06,522)
- if clocks.chain>0:txt("SALTO EXTRA   %.1f"%clocks.chain,1139,515,20,LIME,1)
- if elite_host:txt("ÉLITE   %.1f"%clocks.elite,45,172,19,GOLD)
- if clocks.notice>0:
+  txt(state.mutation_message,640,226,20,GOLD,1,.06,522)
+ if state.clocks.chain>0:txt("SALTO EXTRA   %.1f"%state.clocks.chain,1139,515,20,LIME,1)
+ if state.elite_host:txt("ÉLITE   %.1f"%state.clocks.elite,45,172,19,GOLD)
+ if state.clocks.notice>0:
   panel(401,155,478,39,Color(INK,.84))
-  txt(notice,640,181,18,WHITE,1,0,453)
+  txt(state.notice,640,181,18,WHITE,1,0,453)
  if mobile:
-  if rel(shop).length()<2.4:btn("shop","ÓRGANOS",520,575,240,78,true,"",24)
-  btn("dash","ESQUIVAR" if clocks.dash<=0 else "%.1f"%clocks.dash,856,575,173,97,false,"",22)
-  btn("possess","POSEER" if clocks.possess<=0 else "%.1f"%clocks.possess,1048,538,193,115,not target.is_empty(),"",27)
+  if game.rel(state.shop).length()<2.4:btn("shop","ÓRGANOS",520,575,240,78,true,"",24)
+  btn("dash","ESQUIVAR" if state.clocks.dash<=0 else "%.1f"%state.clocks.dash,856,575,173,97,false,"",22)
+  btn("possess","POSEER" if state.clocks.possess<=0 else "%.1f"%state.clocks.possess,1048,538,193,115,not state.target.is_empty(),"",27)
   return
- if rel(shop).length()<2.4:btn("shop","E   ÓRGANOS",540,559,200,49,true,"",19)
- btn("dash","DASH" if clocks.dash<=0 else "%.1f"%clocks.dash,933,627,119,64,false,"",20)
- btn("possess","POSEER" if clocks.possess<=0 else "%.1f"%clocks.possess,1060,610,188,81,not target.is_empty(),"",26)
+ if game.rel(state.shop).length()<2.4:btn("shop","E   ÓRGANOS",540,559,200,49,true,"",19)
+ btn("dash","DASH" if state.clocks.dash<=0 else "%.1f"%state.clocks.dash,933,627,119,64,false,"",20)
+ btn("possess","POSEER" if state.clocks.possess<=0 else "%.1f"%state.clocks.possess,1060,610,188,81,not state.target.is_empty(),"",26)
  txt("MAYÚS",995,617,14,WHITE,1)
  txt("ESPACIO",1156,599,14,WHITE,1)
 func mutation_art(id,center,size):
@@ -876,16 +896,16 @@ func mutation_art(id,center,size):
 func metric(key,m):
  match key:
   "life":return "%d PV"%ceili(m.life)
-  "meal":return "%d PV"%ceili(hp)
+  "meal":return "%d PV"%ceili(state.hp)
   "range":return ("%.1f m"%m.range).replace(".",",")
   "dash":return ("%.2f s"%m.dash).replace(".",",")
-  "elite":return ("%.2f s"%(m.elite+(10. if endless else .45))).replace(".",",")
+  "elite":return ("%.2f s"%(m.elite+(10. if state.endless else .45))).replace(".",",")
  return "%d %%"%roundi(m[key]*100.)
 
 func price_text(id):
- var key=cards[id][2][0]
+ var key=game.cards[id][2][0]
  if key=="meal":return "Pierdes 4 PV · Mínimo 1"
- var n=Mutations.cost(id,perks)
+ var n=Mutations.cost(id,state.perks)
  var amount=("%d"%absf(n) if n==roundf(n) else "%.1f"%absf(n))+(" s" if key=="elite" else " %")
  return ("+" if n>0 else "-")+amount.replace(".",",")+" "+Mutations.LABELS[key].to_lower()
 
@@ -899,24 +919,24 @@ func metrics_view():
   var y=158+(j%7)*58
   panel(x,y,520,49,Color("211a40"))
   txt(Mutations.LABELS[key],x+24,y+32,20,WHITE)
-  txt(metric(key,mods),x+490,y+33,22,CYAN,2)
+  txt(metric(key,state.mods),x+490,y+33,22,CYAN,2)
   j+=1
- txt("Mejor combo   %d bajas     /     Puntos   %d"%[best_combo,score],640,602,21,GOLD,1)
+ txt("Mejor combo   %d bajas     /     Puntos   %d"%[state.best_combo,state.score],640,602,21,GOLD,1)
  btn("pause","VOLVER",490,630,300,58,true)
 
 func mutation_cards():
- txt("NIVEL  %02d"%level,640,41,19,LIME,1,.1)
+ txt("NIVEL  %02d"%state.level,640,41,19,LIME,1,.1)
  txt("ELIGE TU MUTACIÓN",640,92,46,WHITE,1,.1)
- for i in offer.size():
-  var id=offer[i]
-  var data=cards[id]
+ for i in state.offer.size():
+  var id=state.offer[i]
+  var data=game.cards[id]
   var tier=data[3]
   var hue=Mutations.TINT[tier]
-  var cx=640+(i-(offer.size()-1)*.5)*389.
+  var cx=640+(i-(state.offer.size()-1)*.5)*389.
   var rect=Rect2(cx-179,121,358,501)
   var over=rect.has_point(mouse)
   var y=rect.position.y-(7 if over else 0)
-  var pulse=.5+.5*sin(t*3.+i*1.5)
+  var pulse=.5+.5*sin(state.t*3.+i*1.5)
   var outer=Rect2(cx-179,y,358,501)
   buttons.append({"id":"card"+str(i),"r":outer.merge(rect)})
   light(Vector2(cx,y+190),268,Color(hue,.11+.07*pulse))
@@ -929,23 +949,23 @@ func mutation_cards():
    var u=cx-157+j*15
    poly([u-5,y+18,u,y+11,u+5,y+18,u,y+25],hue)
   txt(Mutations.RARITY[tier],cx, y+24,17,hue,1,.08)
-  txt("NV. "+str(perks[id]+1) if data[4]>1 else ("ÚNICA" if data[4] else "USAR"),cx+163,y+24,15,WHITE,2)
+  txt("NV. "+str(state.perks[id]+1) if data[4]>1 else ("ÚNICA" if data[4] else "USAR"),cx+163,y+24,15,WHITE,2)
   draw_rect(Rect2(cx-178,y+255,356,2),Color(hue,.55))
   draw_rect(outer,WHITE if over else Color(hue,.56+.37*pulse),false,3.)
   for sign_x in [-1,1]:
    var u=cx+sign_x*179
-   var off=fposmod(t*114.+i*147.,501.)
+   var off=fposmod(state.t*114.+i*147.,501.)
    draw_line(Vector2(u,y+off),Vector2(u,y+minf(501.,off+46)),hue,4.)
    draw_line(Vector2(u,y+257),Vector2(u-sign_x*52,y+257),hue,4.)
   txt(data[0].to_upper(),cx,y+300,28,WHITE,1,.08,329)
   var benefit=data[1]
-  if id==31:benefit="Obtén "+cards[bonus_id if bonus_id>=0 else 7][0]
+  if id==31:benefit="Obtén "+game.cards[state.bonus_id if state.bonus_id>=0 else 7][0]
   txt(benefit,cx,y+330,20,Color("94ffae"),1,0,325)
   txt(price_text(id),cx,y+356,19,Color("ff8697"),1,0,326)
   var key=data[2][0]
-  var before=metric(key,mods)
-  var after=metric(key,previews[id])
-  if key=="meal":after="%d PV"%ceili(maxf(1.,hp-4.))
+  var before=metric(key,state.mods)
+  var after=metric(key,state.previews[id])
+  if key=="meal":after="%d PV"%ceili(maxf(1.,state.hp-4.))
   txt(before,cx-23,y+380,18,WHITE,2,0,130)
   txt(after,cx+23,y+380,18,WHITE,0,0,130)
   draw_line(Vector2(cx-12,y+374),Vector2(cx+10,y+374),VIOLET,2)
@@ -956,11 +976,11 @@ func mutation_cards():
   if buddy>=0:
    for pair in Mutations.FUSIONS:
     if id!=pair[0] and id!=pair[1]:continue
-    if perks[buddy] and not perks[id]:fusion=pair[2]
-    elif not perks[buddy]:hint="Combina con "+cards[buddy][0]
+    if state.perks[buddy] and not state.perks[id]:fusion=pair[2]
+    elif not state.perks[buddy]:hint="Combina con "+game.cards[buddy][0]
     else:hint="Activa · "+pair[2]
   if id==31:
-   hint=price_text(bonus_id if bonus_id>=0 else 7)
+   hint=price_text(state.bonus_id if state.bonus_id>=0 else 7)
    hue=GOLD
   if fusion!="":
    panel(cx-165,y+387,330,29,Color("533b22"))
@@ -968,13 +988,13 @@ func mutation_cards():
   elif hint!="":txt(hint,cx,y+407,17,Color("ff8697") if id==31 else hue,1,0,321)
   elif data[4]>1:
    for j in data[4]:
-    draw_rect(Rect2(cx-data[4]*17+j*34,y+399,30,6),hue if j<=perks[id] else Color("494761"))
+    draw_rect(Rect2(cx-data[4]*17+j*34,y+399,30,6),hue if j<=state.perks[id] else Color("494761"))
   var label="FUSIONAR" if fusion!="" else "ELEGIR"
   if not mobile:label=str(i+1)+"    "+label
   panel(cx-155,y+424,310,57,WHITE if over else (GOLD if fusion!="" else hue))
   txt(label,cx,y+461,24,INK,1,.11)
- if rerolls>0:btn("reroll","CAMBIAR   ×"+str(rerolls),237,642,322,55,false,"",19)
- btn("pass",("" if mobile else "0    ")+"RECHAZAR   +%d BIOMASA"%PASS_REWARD,595 if rerolls>0 else 428,642,424,55,false,"",19)
+ if state.rerolls>0:btn("reroll","CAMBIAR   ×"+str(state.rerolls),237,642,322,55,false,"",19)
+ btn("pass",("" if mobile else "0    ")+"RECHAZAR   +%d BIOMASA"%PASS_REWARD,595 if state.rerolls>0 else 428,642,424,55,false,"",19)
 
 func fusion_book():
  txt("FUSIONES",640,78,46,WHITE,1,.1)
@@ -983,56 +1003,70 @@ func fusion_book():
   var pair=Mutations.FUSIONS[j]
   var x=55+594*(j%2)
   var y=146+147*int(j/2)
-  var c=GOLD if j in fusions else WHITE
+  var c=GOLD if j in state.fusions else WHITE
   draw_rect(Rect2(x,y,574,130),Color("191530"))
   draw_rect(Rect2(x,y,4,130),c)
   for index in 2:
    var id=pair[index]
    var center=Vector2(x+44+80*index,y+65)
    mutation_art(id,center,65)
-   if not perks[id]:draw_rect(Rect2(center-Vector2(33,33),Vector2(66,66)),Color(INK,.72))
+   if not state.perks[id]:draw_rect(Rect2(center-Vector2(33,33),Vector2(66,66)),Color(INK,.72))
    else:draw_rect(Rect2(center-Vector2(33,33),Vector2(66,66)),LIME,false,2)
   txt("+",x+84,y+71,18,c,1)
   txt(pair[2].to_upper(),x+173,y+38,23,c,0,.08,386)
-  txt(cards[pair[0]][0]+" + "+cards[pair[1]][0],x+173,y+70,18,LIME,0,0,385)
+  txt(game.cards[pair[0]][0]+" + "+game.cards[pair[1]][0],x+173,y+70,18,LIME,0,0,385)
   txt(pair[3],x+173,y+100,17,WHITE,0,0,385)
  btn("pause","VOLVER",490,608,300,66,true)
 
 func modal():
  draw_rect(Rect2(0,0,1280,720),Color(INK,.83))
- if mode=="cards":mutation_cards()
- elif mode=="recipes":fusion_book()
- elif mode=="metrics":metrics_view()
- elif mode=="reactions":reaction_book()
- elif mode=="shop":
-  txt("ÓRGANOS   /   "+str(mass)+" BIOMASA",640,128,38,VIOLET,1)
+ if state.mode=="cards":mutation_cards()
+ elif state.mode=="recipes":fusion_book()
+ elif state.mode=="metrics":metrics_view()
+ elif state.mode=="reactions":reaction_book()
+ elif state.mode=="shop":
+  txt("ÓRGANOS   /   "+str(state.mass)+" BIOMASA",640,128,38,VIOLET,1)
   for i in 5:
-   var price=30+stats[i]*15
-   txt(organs[i]+"   "+str(stats[i])+"/10",376,221+i*71,22)
-   btn("buy"+str(i),"+"+("5" if i==0 else "3")+" %     /     "+str(price),665,186+i*71,244,49,mass>=price and stats[i]<10,"",19)
+   var price=30+state.stats[i]*15
+   txt(organs[i]+"   "+str(state.stats[i])+"/10",376,221+i*71,22)
+   btn("buy"+str(i),"+"+("5" if i==0 else "3")+" %     /     "+str(price),665,186+i*71,244,49,state.mass>=price and state.stats[i]<10,"",19)
   btn("play","CONTINUAR",490,580,300,58,true)
  else:
-  var paused=mode=="pause"
-  txt("PAUSA" if paused else ("EXTRACCIÓN COMPLETA" if mode=="win" else "FIN DE LA EXPEDICIÓN"),640,232,59,LIME if mode!="lost" else PINK,1,.12)
-  txt(timer(elapsed)+"      /      "+str(kills)+" BAJAS      /      "+str(score)+" PUNTOS",640,303,23,WHITE,1)
+  var paused=state.mode=="pause"
+  txt("PAUSA" if paused else ("EXTRACCIÓN COMPLETA" if state.mode=="win" else "FIN DE LA EXPEDICIÓN"),640,232,59,LIME if state.mode!="lost" else PINK,1,.12)
+  txt(timer(state.elapsed)+"      /      "+str(state.kills)+" BAJAS      /      "+str(state.score)+" PUNTOS",640,303,23,WHITE,1)
   btn("play" if paused else "again","CONTINUAR" if paused else "REINTENTAR",478,360,324,68,true)
   btn("home","MENÚ PRINCIPAL",478,447,324,61)
-  if paused and planet!=4:
-   btn("recipes","FUSIONES   %d / 6"%fusions.size(),132,529,324,61)
+  if paused and state.planet!=4:
+   btn("recipes","FUSIONES   %d / 6"%state.fusions.size(),132,529,324,61)
    btn("metrics","ESTADÍSTICAS",478,529,324,61)
    btn("reactions","REACCIONES",824,529,324,61)
-   btn("impact","IMPACTO   %d %%"%int(impact_scale*100),478,611,324,57,false,"",18)
+   btn("impact","IMPACTO   %d %%"%int(state.impact_scale*100),478,611,324,57,false,"",18)
   audio_btn()
 func _draw():
  buttons.clear()
- if mode in ["home","select","archive","help"]:
+ if state.mode in ["home","select","archive","help"]:
   space()
-  match mode:
+  match state.mode:
    "home":home()
    "select":selection()
    "archive":archive()
    "help":help()
  else:
   field_view()
-  if mode=="play":hud()
+  if state.mode=="play":hud()
   else:modal()
+
+# Dirección de movimiento pedida por el teclado o por el stick táctil.
+func input_move():
+ var v=Vector2(Input.get_axis("ui_left","ui_right")+int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),Input.get_axis("ui_up","ui_down")+int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
+ if state.stick!=-1:v=(state.tip-state.anchor).limit_length(56)/56.
+ return v
+
+# Proyección 2,5D del mundo a la pantalla.
+func project(r):
+ var k=49./(1.-r.y*.02788)
+ var x=r.x*k
+ return Vector2(640+x,380+r.y*k*.694+x*x*.00016)+state.shake
+func screen(p):
+ return project(game.rel(p))

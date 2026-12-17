@@ -81,7 +81,7 @@ static func preview(g,id,p,seconds):
   splash(g,target,(t-.56)/.78,154.)
  else:
   var kind=SPINE if id==1 else (MISSILE if id==14 else DART)
-  var count=2+g.perks[1]+int(g.stats[1]/2) if id==1 else (2 if id==14 else 5)
+  var count=2+g.state.perks[1]+int(g.state.stats[1]/2) if id==1 else (2 if id==14 else 5)
   for j in count:
    var spread=j-(count-1)*.5
    var spacing=12. if id==0 else minf(72.,128./(count-1))

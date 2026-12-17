@@ -24,31 +24,33 @@ func check():
  var g=load("res://main.tscn").instantiate()
  root.add_child(g)
  g.set_process(false)
- g.sound.enabled=false
- g.start()
- g.mobs.clear()
- g.spawn(0,g.pos+Vector2(6,0),true)
- var e=g.mobs[0]
- g.combat(.016)
+ g.game.sound.enabled=false
+ g.game.start()
+ g.state.mobs.clear()
+ g.game.spawn(0,g.state.pos+Vector2(6,0),true)
+ var e=g.state.mobs[0]
+ g.game.combat(.016)
  assert(e.dir==1)
- e.p=g.pos+Vector2(0,2)
- for n in 3:g.combat(.016)
+ e.p=g.state.pos+Vector2(0,2)
+ for n in 3:g.game.combat(.016)
  assert(e.dir==1)
- e.p=g.pos-Vector2(4,0)
- g.combat(.016)
+ e.p=g.state.pos-Vector2(4,0)
+ g.game.combat(.016)
  assert(e.dir==-1)
  e.thief=false
  e.charge=.4
  e.aim=Vector2.LEFT
- g.combat(.016)
+ g.game.combat(.016)
  assert(e.dir==-1)
- g.stick=1
- g.tip=Vector2.LEFT*56.
- g.tick(.016)
- assert(g.look==-1)
- g.tip=Vector2.RIGHT*56.
- g.tick(.016)
- assert(g.look==1)
- assert(g.sound.music.playback_type==AudioServer.PLAYBACK_TYPE_STREAM)
+ g.state.stick=1
+ g.state.tip=Vector2.LEFT*56.
+ g.state.move=g.input_move()
+ g.game.tick(.016)
+ assert(g.state.look==-1)
+ g.state.tip=Vector2.RIGHT*56.
+ g.state.move=g.input_move()
+ g.game.tick(.016)
+ assert(g.state.look==1)
+ assert(g.game.sound.music.playback_type==AudioServer.PLAYBACK_TYPE_STREAM)
  print("steering, charge, thief and stream OK")
  quit()
