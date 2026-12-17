@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_7es4j"]
+
+[resource]
+script = ExtResource("1_7es4j")
+display_name = "Vampirismo"
+benefit = "+1 PV por baja"
+cost_stat = "pickup"
+cost_per_rank = -40
+rarity = 1
+rank_cap = 2

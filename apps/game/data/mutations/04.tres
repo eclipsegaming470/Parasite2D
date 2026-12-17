@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_50nrt"]
+
+[resource]
+script = ExtResource("1_50nrt")
+display_name = "Regeneración"
+benefit = "+2 PV cada 5 s"
+cost_stat = "power"
+cost_per_rank = -10
+rank_cap = 4

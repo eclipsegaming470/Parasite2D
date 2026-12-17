@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_n8bmh"]
+
+[resource]
+script = ExtResource("1_n8bmh")
+display_name = "Misiles orgánicos"
+benefit = "Dos misiles de fuego cada 3 s"
+cost_stat = "rate"
+cost_per_rank = -10
+rarity = 2
+rank_cap = 2

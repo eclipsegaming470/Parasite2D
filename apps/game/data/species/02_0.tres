@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpeciesDef" format=3]
+
+[ext_resource type="Script" path="res://data/species_def.gd" id="1_vpj6o"]
+
+[resource]
+script = ExtResource("1_vpj6o")
+display_name = "Ariete de basalto"
+life = 60

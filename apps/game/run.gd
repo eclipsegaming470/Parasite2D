@@ -7,24 +7,16 @@ const WHITE=Color("fffbea")
 const INK=Color("0b0921")
 const VIOLET=Color("b98aff")
 const SIZE=52.
-const planets=["Selva de las Fauces","Desierto de los Rayos","Glaciar de Basalto","Caldera de Obsidiana","Cementerio Orbital"]
-const species=[
- ["Corredor","Fuerte","Desgarrador","Ariete","Sapo corona"],
- ["Surcaduna","Zancavela","Tenaza de Duna","Látigo de Sílex","Mandíbula de Duna"],
- ["Ariete de basalto","Cangrejo glaciar","Medusa de niebla","Zorro de cristal","Mamut de basalto"],
- ["Galgo de escoria","Caracol de caldera","Víbora de azufre","Medusa de fumarola","Pangolín de escoria"]]
-const lives=[[20,30,40,70,550],[24,26,32,32,550],[60,34,22,18,650],[20,46,25,24,620]]
-const missions=["Reúne 3 piezas y destruye el núcleo","Atrae el rayo a la costra y recoge 2 piezas","Guía al mamut hasta los 3 pilares","Caza a los 3 ladrones de piezas","Exploración libre"]
-const goals=[50,65,50,65,0]
-const props=[
- ["11_11","11_12","11_14","11_15","11_16","11_18","12_1","12_8","12_12","12_4","12_2"],
- ["15_5","15_3","15_10","14_17","15_2","15_9","15_6","15_7","14_10"],
- ["11_9","11_10","11_6","11_8","14_18","11_8","14_10","14_18"],
- ["14_15","14_16","11_6","14_17","14_3","14_5","14_10","14_3"],
- ["13_0","13_3","13_4","13_5","13_7","14_18","14_10","14_3"]]
+const Catalog=preload("res://data/catalog.gd")
+var planets=Catalog.planet_names()
+var species=Catalog.species_names()
+var lives=Catalog.lives()
+var missions=Catalog.missions()
+var goals=Catalog.goals()
+var props=Catalog.props()
 const AttackArt=preload("res://attack_art.gd")
 const Mutations=preload("res://mutations.gd")
-const cards=Mutations.CARDS
+var cards=Mutations.CARDS
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
 var mode="home"
 var planet=0

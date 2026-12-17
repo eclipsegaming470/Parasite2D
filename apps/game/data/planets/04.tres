@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PlanetDef" format=3]
+
+[ext_resource type="Script" path="res://data/planet_def.gd" id="1_opu3m"]
+[ext_resource type="Script" path="res://data/species_def.gd" id="2_8b2x4"]
+
+[resource]
+script = ExtResource("1_opu3m")
+display_name = "Cementerio Orbital"
+mission = "Exploración libre"
+props = PackedStringArray("13_0", "13_3", "13_4", "13_5", "13_7", "14_18", "14_10", "14_3")

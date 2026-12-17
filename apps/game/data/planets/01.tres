@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetDef" format=3]
+
+[ext_resource type="Script" path="res://data/planet_def.gd" id="1_u45d0"]
+[ext_resource type="Script" path="res://data/species_def.gd" id="2_sl3yn"]
+[ext_resource type="Resource" path="res://data/species/01_0.tres" id="3_3vwhr"]
+[ext_resource type="Resource" path="res://data/species/01_1.tres" id="4_nuwbc"]
+[ext_resource type="Resource" path="res://data/species/01_2.tres" id="5_ow674"]
+[ext_resource type="Resource" path="res://data/species/01_3.tres" id="6_u0e5c"]
+[ext_resource type="Resource" path="res://data/species/01_4.tres" id="7_hgp4g"]
+
+[resource]
+script = ExtResource("1_u45d0")
+display_name = "Desierto de los Rayos"
+mission = "Atrae el rayo a la costra y recoge 2 piezas"
+goal = 65
+props = PackedStringArray("15_5", "15_3", "15_10", "14_17", "15_2", "15_9", "15_6", "15_7", "14_10")
+species = Array[ExtResource("2_sl3yn")]([ExtResource("3_3vwhr"), ExtResource("4_nuwbc"), ExtResource("5_ow674"), ExtResource("6_u0e5c"), ExtResource("7_hgp4g")])

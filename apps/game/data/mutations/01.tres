@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_hg1y2"]
+
+[resource]
+script = ExtResource("1_hg1y2")
+display_name = "Espinas"
+benefit = "+1 espina por ráfaga"
+cost_stat = "rate"
+cost_per_rank = -12
+rank_cap = 4

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RarityDef" format=3]
+
+[ext_resource type="Script" path="res://data/rarity_def.gd" id="1_stbul"]
+
+[resource]
+script = ExtResource("1_stbul")
+display_name = "ÉPICA"
+tint = Color(0.80784315, 0.54901963, 1, 1)
+weight = 8

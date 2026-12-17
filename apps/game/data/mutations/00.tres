@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_jn8bo"]
+
+[resource]
+script = ExtResource("1_jn8bo")
+display_name = "Cadencia"
+benefit = "+30 % de cadencia"
+cost_stat = "shot"
+cost_per_rank = -10
+rank_cap = 4

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_p2l2v"]
+
+[resource]
+script = ExtResource("1_p2l2v")
+display_name = "Caparazón"
+benefit = "-25 % de daño recibido"
+cost_stat = "speed"
+cost_per_rank = -15
+rarity = 1
+rank_cap = 1

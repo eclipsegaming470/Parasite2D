@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpeciesDef" format=3]
+
+[ext_resource type="Script" path="res://data/species_def.gd" id="1_ga7rr"]
+
+[resource]
+script = ExtResource("1_ga7rr")
+display_name = "Zancavela"
+life = 26

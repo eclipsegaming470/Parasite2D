@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetDef" format=3]
+
+[ext_resource type="Script" path="res://data/planet_def.gd" id="1_vhmg7"]
+[ext_resource type="Script" path="res://data/species_def.gd" id="2_g262l"]
+[ext_resource type="Resource" path="res://data/species/03_0.tres" id="3_5ed2g"]
+[ext_resource type="Resource" path="res://data/species/03_1.tres" id="4_pgw7b"]
+[ext_resource type="Resource" path="res://data/species/03_2.tres" id="5_x33d6"]
+[ext_resource type="Resource" path="res://data/species/03_3.tres" id="6_4s03i"]
+[ext_resource type="Resource" path="res://data/species/03_4.tres" id="7_3tgmv"]
+
+[resource]
+script = ExtResource("1_vhmg7")
+display_name = "Caldera de Obsidiana"
+mission = "Caza a los 3 ladrones de piezas"
+goal = 65
+props = PackedStringArray("14_15", "14_16", "11_6", "14_17", "14_3", "14_5", "14_10", "14_3")
+species = Array[ExtResource("2_g262l")]([ExtResource("3_5ed2g"), ExtResource("4_pgw7b"), ExtResource("5_x33d6"), ExtResource("6_4s03i"), ExtResource("7_3tgmv")])

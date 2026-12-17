@@ -1,43 +1,13 @@
 extends RefCounted
 
-# Name, benefit, [cost stat, per-rank change], rarity, rank cap.
-const CARDS = [
- ["Cadencia","+30 % de cadencia",["shot",-10],0,4],
- ["Espinas","+1 espina por ráfaga",["rate",-12],0,4],
- ["Tentáculos","Barrido cada 1,7 s",["speed",-8],1,3],
- ["Ácido","Estallido corrosivo en área",["shot",-15],1,3],
- ["Regeneración","+2 PV cada 5 s",["power",-10],0,4],
- ["Magnetismo","+1,6 m de atracción",["pickup",-10],0,3],
- ["Simbiosis","+40 % de alcance e infección",["shell",-10],1,3],
- ["Festín","+60 de biomasa",["meal",-4],0,0],
- ["Frenesí","+50 % de daño",["life",-20],1,3],
- ["Hemorragia","Sangrado durante 4 s",["shot",-8],0,3],
- ["Bioelectricidad","Descarga entre 4 rivales",["range",-10],2,3],
- ["Esporas tóxicas","Nubes de veneno al matar",["speed",-6],2,3],
- ["Mandíbula voraz","Ejecuta comunes bajo 15 %",["life",-12],3,1],
- ["Láser ocular","Láser incendiario cada 3 s",["dash",20],3,2],
- ["Misiles orgánicos","Dos misiles de fuego cada 3 s",["rate",-10],2,2],
- ["Caparazón","-25 % de daño recibido",["speed",-15],1,1],
- ["Vampirismo","+1 PV por baja",["pickup",-40],1,2],
- ["Muda de piel","Revive una vez con 50 % PV",["life",-15],3,1],
- ["Barrera celular","Bloquea un golpe cada 10 s",["life",-10],2,1],
- ["Camuflaje","Esquiva con hielo y sigilo 2 s",["dash",25],2,1],
- ["Salto parasitario","Salto extra en 2 s",["shell",-15],3,1],
- ["Dominación","Posee rivales al 90 % de vida",["decay",25],2,1],
- ["Cuerpo explosivo","Detona al dejar un cuerpo",["duration",-20],3,1],
- ["Memoria genética","Copia el ataque previo 6 s",["host",-15],3,1],
- ["Simbiosis perfecta","+60 % de duración del cuerpo",["speed",-20],2,1],
- ["Infección múltiple","Tu exhuésped lucha 8 s",["decay",20],3,1],
- ["Usurpador","Posee élites al 40 % por 8 s",["elite",5],4,1],
- ["Enjambre","Dos crías que infectan",["shot",-10],2,2],
- ["Agujero biológico","Vórtice debilitante cada 7 s",["range",-15],3,1],
- ["Distorsión temporal","Al poseer, enfría y frena 3 s",["dash",20],3,1],
- ["Duplicación celular","Clon por 5 s cada 12 s",["power",-15],4,1],
- ["Evolución inestable","Otra mutación al azar",["taken",10],4,1]
-]
-const RARITY = ["COMÚN","INUSUAL","RARA","ÉPICA","LEGENDARIA"]
-const TINT = [Color("eeeaff"),Color("70ff9a"),Color("50ceff"),Color("ce8cff"),Color("ffbf44")]
-const WEIGHTS = [45,30,15,8,2]
+const Catalog = preload("res://data/catalog.gd")
+
+# Name, benefit, [cost stat, per-rank change], rarity, rank cap. The data lives in res://data/.
+static var CARDS = Catalog.mutation_cards()
+static var RARITY = Catalog.rarity_names()
+static var TINT = Catalog.rarity_tints()
+static var WEIGHTS = Catalog.rarity_weights()
+
 const FUSIONS = [
  [3,11,"Pandemia","El ácido contagia veneno entre rivales."],
  [2,10,"Tormenta neural","El barrido también encadena rayos."],

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetDef" format=3]
+
+[ext_resource type="Script" path="res://data/planet_def.gd" id="1_6r6o2"]
+[ext_resource type="Script" path="res://data/species_def.gd" id="2_xj7bc"]
+[ext_resource type="Resource" path="res://data/species/00_0.tres" id="3_g38mj"]
+[ext_resource type="Resource" path="res://data/species/00_1.tres" id="4_k4ldr"]
+[ext_resource type="Resource" path="res://data/species/00_2.tres" id="5_s20le"]
+[ext_resource type="Resource" path="res://data/species/00_3.tres" id="6_ck5gg"]
+[ext_resource type="Resource" path="res://data/species/00_4.tres" id="7_o1gyl"]
+
+[resource]
+script = ExtResource("1_6r6o2")
+display_name = "Selva de las Fauces"
+mission = "Reúne 3 piezas y destruye el núcleo"
+goal = 50
+props = PackedStringArray("11_11", "11_12", "11_14", "11_15", "11_16", "11_18", "12_1", "12_8", "12_12", "12_4", "12_2")
+species = Array[ExtResource("2_xj7bc")]([ExtResource("3_g38mj"), ExtResource("4_k4ldr"), ExtResource("5_s20le"), ExtResource("6_ck5gg"), ExtResource("7_o1gyl")])

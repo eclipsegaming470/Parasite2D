@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpeciesDef" format=3]
+
+[ext_resource type="Script" path="res://data/species_def.gd" id="1_e6g7n"]
+
+[resource]
+script = ExtResource("1_e6g7n")
+display_name = "Surcaduna"
+life = 24

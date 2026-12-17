@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpeciesDef" format=3]
+
+[ext_resource type="Script" path="res://data/species_def.gd" id="1_uqqrb"]
+
+[resource]
+script = ExtResource("1_uqqrb")
+display_name = "Zorro de cristal"
+life = 18

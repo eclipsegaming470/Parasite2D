@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_h5m8w"]
+
+[resource]
+script = ExtResource("1_h5m8w")
+display_name = "Festín"
+benefit = "+60 de biomasa"
+cost_stat = "meal"
+cost_per_rank = -4

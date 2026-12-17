@@ -17,7 +17,8 @@ APK: `.\build-android.ps1 -Format APK` ([ANDROID.md](ANDROID.md)).
 
 ## Dónde está cada cosa
 - `run.gd`: reglas de la partida. `main.gd` hereda de él y añade interfaz, entrada y dibujado.
-- `mutations.gd` catálogo y modificadores · `attack_art.gd` efectos · `sound.gd` audio sintetizado.
+- `data/`: recursos de contenido (planetas, especies, mutaciones, rarezas); `data/catalog.gd` los carga en orden.
+- `mutations.gd` modificadores y sorteo · `attack_art.gd` efectos · `sound.gd` audio sintetizado.
 - `sprite_source/`: generadores de arte (Node); el juego usa los PNG ya generados.
 - `ohmygame.json`: configuración de OhMyGame; las pruebas viven en `.ohmygame/`.
 

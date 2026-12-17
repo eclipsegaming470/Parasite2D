@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_rj3jm"]
+
+[resource]
+script = ExtResource("1_rj3jm")
+display_name = "Camuflaje"
+benefit = "Esquiva con hielo y sigilo 2 s"
+cost_stat = "dash"
+cost_per_rank = 25
+rarity = 2
+rank_cap = 1

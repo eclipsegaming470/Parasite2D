@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_pticb"]
+
+[resource]
+script = ExtResource("1_pticb")
+display_name = "Magnetismo"
+benefit = "+1,6 m de atracción"
+cost_stat = "pickup"
+cost_per_rank = -10
+rank_cap = 3

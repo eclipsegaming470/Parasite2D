@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlanetDef" format=3]
+
+[ext_resource type="Script" path="res://data/planet_def.gd" id="1_0y807"]
+[ext_resource type="Script" path="res://data/species_def.gd" id="2_fwtkx"]
+[ext_resource type="Resource" path="res://data/species/02_0.tres" id="3_qnpa3"]
+[ext_resource type="Resource" path="res://data/species/02_1.tres" id="4_6vim6"]
+[ext_resource type="Resource" path="res://data/species/02_2.tres" id="5_xsx7d"]
+[ext_resource type="Resource" path="res://data/species/02_3.tres" id="6_47svo"]
+[ext_resource type="Resource" path="res://data/species/02_4.tres" id="7_gyrub"]
+
+[resource]
+script = ExtResource("1_0y807")
+display_name = "Glaciar de Basalto"
+mission = "Guía al mamut hasta los 3 pilares"
+goal = 50
+props = PackedStringArray("11_9", "11_10", "11_6", "11_8", "14_18", "11_8", "14_10", "14_18")
+species = Array[ExtResource("2_fwtkx")]([ExtResource("3_qnpa3"), ExtResource("4_6vim6"), ExtResource("5_xsx7d"), ExtResource("6_47svo"), ExtResource("7_gyrub")])

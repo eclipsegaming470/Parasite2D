@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RarityDef" format=3]
+
+[ext_resource type="Script" path="res://data/rarity_def.gd" id="1_iudn5"]
+
+[resource]
+script = ExtResource("1_iudn5")
+display_name = "LEGENDARIA"
+tint = Color(1, 0.7490196, 0.26666668, 1)
+weight = 2

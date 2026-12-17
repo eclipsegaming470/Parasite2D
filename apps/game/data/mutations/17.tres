@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_yoa2r"]
+
+[resource]
+script = ExtResource("1_yoa2r")
+display_name = "Muda de piel"
+benefit = "Revive una vez con 50 % PV"
+cost_stat = "life"
+cost_per_rank = -15
+rarity = 3
+rank_cap = 1

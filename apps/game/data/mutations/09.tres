@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://data/mutation_def.gd" id="1_2le10"]
+
+[resource]
+script = ExtResource("1_2le10")
+display_name = "Hemorragia"
+benefit = "Sangrado durante 4 s"
+cost_stat = "shot"
+cost_per_rank = -8
+rank_cap = 3

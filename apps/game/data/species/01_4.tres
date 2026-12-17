@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SpeciesDef" format=3]
+
+[ext_resource type="Script" path="res://data/species_def.gd" id="1_l0p1m"]
+
+[resource]
+script = ExtResource("1_l0p1m")
+display_name = "Mandíbula de Duna"
+life = 550
