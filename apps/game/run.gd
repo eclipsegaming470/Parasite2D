@@ -22,6 +22,8 @@ const RunStateScript=preload("res://core/run_state.gd")
 var state=RunStateScript.new()
 const MutationSystemScript=preload("res://core/mutation_system.gd")
 var mutation_core=_make_mutation_core()
+const PossessionSystemScript=preload("res://core/possession_system.gd")
+var possession_core=_make_possession_core()
 var mode:
  get:return state.mode
  set(v):state.mode=v
@@ -437,6 +439,17 @@ func _make_mutation_core():
  m.message_requested.connect(func(text):say(text))
  m.fusion_unlocked.connect(func():effect(state.pos,GOLD,"burst",1.8))
  return m
+func _make_possession_core():
+ var m=PossessionSystemScript.new(state,species)
+ m.message_requested.connect(func(text):say(text))
+ m.sound_requested.connect(func(n):sound.play(n))
+ m.effect_requested.connect(func(p,color_name,kind,size,duration,v):effect(p,LIME if color_name=="lime" else CYAN,kind,size,duration,v))
+ m.host_possessed.connect(func(h):save("host"+str(h),1))
+ m.reaction_requested.connect(func(id,p):react(id,p))
+ m.freeze_requested.connect(func(e):apply_state(e,"ice"))
+ m.blast_requested.connect(func(p,r,power):blast(p,r,power))
+ m.aftershock_requested.connect(func(p,r,duration):zone(p,"aftershock",r,duration))
+ return m
 func say(s):
  notice=s
  state.clocks.notice=2.6
@@ -555,52 +568,9 @@ func finish(ok):
  if state.endless:save("best",maxi(state.score,record("best")))
  if ok:save("won",1)
  profile.save("user://parasite.cfg")
-func possess():
- if state.mode!="play":return
- if state.target.is_empty() or not state.mobs.has(state.target) or (state.host>=0 and state.shell>state.shell_max*.4 and state.clocks.chain<=0):
-  say(("Busca un rival al 90 % de vida o menos" if state.perks[21] else "Busca un rival al 75 % de vida o menos") if state.host<0 or state.clocks.chain>0 else "Cambia de cuerpo al 40 % de vida")
-  return
- var e=state.target
- var chained=state.clocks.chain>0
- state.mobs.erase(e)
- if state.host>=0:abandon()
- state.leap_from=state.pos
- state.travel=e.walk
- state.host=e.i
- state.host_base=e.cap
- if e.infection>0:
-  state.host_base*=1.2
-  react(4,e.p)
- state.shell_max=state.host_base*state.mods.shell
- state.shell=state.shell_max
- state.elite_host=e.elite
- state.clocks.elite=8. if state.elite_host else 0.
- if state.perks[29]:
-  state.clocks.slow=3.
-  for enemy in state.mobs.duplicate():
-   if offset_between(enemy.p,e.p).length()<6.:apply_state(enemy,"ice")
-  effect(e.p,CYAN,"ring",6.,.65)
- save("host"+str(state.host),1)
- effect(state.pos,CYAN,"ray",2.,.28,rel(e.p))
- state.pos+=rel(e.p)
- state.target={}
- state.clocks.chain=2. if state.perks[20] and not chained and not state.elite_host else 0.
- state.clocks.possess=0. if state.clocks.chain>0 else (10. if state.endless else .45)
- if state.elite_host:state.clocks.possess+=state.mods.elite
- state.clocks.jump=.4
- state.clocks.immune=1.
- state.clocks.attack=0.
- sound.play("leap")
- effect(state.pos,CYAN,"burst",2.)
- say("Posesión  /  "+species[state.planet][state.host])
-func dash():
- if state.mode!="play" or state.clocks.dash>0:return
- state.clocks.dash=state.mods.dash
- state.clocks.boost=.18
- if state.perks[19]:state.clocks.cloak=2.
- state.clocks.immune=maxf(state.clocks.immune,.34)
- effect(state.pos,LIME,"burst",.85)
- sound.play("shot")
+func possess():possession_core.possess()
+func dash():possession_core.dash()
+func abandon():possession_core.abandon()
 func upgrade():
  stick=-1
  mutation_core.upgrade()
@@ -671,19 +641,6 @@ func zone(p,kind,r,duration):
     state.zones.erase(old)
     break
  state.zones.append({"p":p,"kind":kind,"radius":r,"left":duration,"pulse":0.})
-
-func abandon():
- if state.perks[23]:
-  state.memory=state.host
-  state.clocks.memory=6.
- if state.perks[25]:
-  if state.allies.size()>=4:state.allies.pop_front()
-  state.allies.append({"p":state.pos,"unit":state.host,"left":8.,"shot":0.})
- if state.perks[22]:
-  blast(state.pos,3.6,22.)
-  if 5 in state.fusions:zone(state.pos,"aftershock",3.6,.72)
- state.host=-1
- state.elite_host=false
 
 func blast(p,r,n):
  effect(p,Color("ff6b26"),"burst",r*.68,.42)

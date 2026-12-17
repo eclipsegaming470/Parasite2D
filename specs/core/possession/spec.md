@@ -1,5 +1,5 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [mutations]
 blocks: [combat]
 ---
@@ -12,7 +12,7 @@ Paso 2c de la migración de [arquitectura por capas](../../../docs/adr/2026-12-1
 Sacar de `run.gd` la posesión (selección de objetivo, cambio de huésped, expulsión) a un módulo de `core/` sobre `RunState`.
 
 ## Alcance
-- Desde `run.gd`: `possess`, `abandon`, `finish`, `dash`, `host_attack`, `maxhp`, `need`, `target`, `closest` (lo que sea de posesión).
+- Desde `run.gd`: `possess`, `dash` y `abandon`. `host_attack` y `closest` son de combate (spec `combat`) y `finish` toca el guardado (spec `save`); `maxhp`, `need` y `target` se quedan.
 - Fachada en `run.gd`.
 
 ## Criterios de aceptación
