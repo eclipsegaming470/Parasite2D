@@ -34,6 +34,6 @@ Orden de las specs (cada una depende de la anterior; un commit por spec, el jueg
 5. [core/combat](../specs/core/combat/spec.md) (`en-revision`): daño, estados y reacciones.
 5b. [core/combat-attacks](../specs/core/combat-attacks/spec.md) (`en-revision`): ataques, enemigos y bucle de combate.
 6. [core/spawning](../specs/core/spawning/spec.md) (`en-revision`).
-7. [services/save](../specs/services/save/spec.md).
+7. [services/save](../specs/services/save/spec.md) (`en-revision`).
 8. [core/run-composition](../specs/core/run-composition/spec.md): `main.gd` usa la partida por composición y se quita la fachada.
 9. [view/scenes](../specs/view/scenes/spec.md): dibujado repartido en escenas.

@@ -230,7 +230,11 @@ const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
 const SPELL=Palette.SPELL
 const PASS_REWARD=MutationSystemScript.PASS_REWARD
 var notice=""
-var profile=ConfigFile.new()
+const SaveServiceScript=preload("res://services/save_service.gd")
+var save_service=SaveServiceScript.new()
+var profile:
+ get:return save_service.config
+ set(v):save_service.config=v
 var sound=preload("res://sound.gd").new()
 var stick=-1
 var anchor=Vector2.ZERO
@@ -249,9 +253,9 @@ func apply_state(e,kind):combat_core.apply_state(e,kind)
 func status_tick():combat_core.status_tick()
 func death_view(e,kind):combat_core.death_view(e,kind)
 func record(key):
- return profile.get_value("data",str(state.planet)+key,0)
+ return save_service.planet_record(state.planet,key)
 func save(key,value):
- profile.set_value("data",str(state.planet)+key,value)
+ save_service.set_planet_record(state.planet,key,value)
 func start():
  state.elapsed=0.
  state.pos=Vector2(0,3)
@@ -269,7 +273,7 @@ func start():
  for i in cards.size():state.perks.append(0)
  state.mods=Mutations.modifiers(state.perks,state.stats)
  state.hit_pause=0.
- state.impact_scale=profile.get_value("options","impact",1.)
+ state.impact_scale=save_service.option("impact",1.)
  state.host=-1
  state.shell=0.
  state.hp=30.
@@ -337,7 +341,7 @@ func _make_combat_core():
  m.sound_requested.connect(func(n,db):sound.play(n,db))
  m.message_requested.connect(func(text):say(text))
  m.drop_requested.connect(func(p,i):drop(p,i))
- m.kill_counted.connect(func(key):profile.set_value("data",key,profile.get_value("data",key,0)+1))
+ m.kill_counted.connect(func(key):save_service.increment(key))
  m.run_finished.connect(func(won):finish(won))
  return m
 func _make_attack_core():
@@ -350,7 +354,7 @@ func _make_world_core():
  m.message_requested.connect(func(text):say(text))
  m.progress_recorded.connect(func(key,per_planet):
   if per_planet:save(key,1)
-  else:profile.set_value("data",key,1))
+  else:save_service.set_data(key,1))
  return m
 func say(s):
  notice=s
@@ -368,7 +372,7 @@ func finish(ok):
  sound.play("leap" if ok else "boom")
  if state.endless:save("best",maxi(state.score,record("best")))
  if ok:save("won",1)
- profile.save("user://parasite.cfg")
+ save_service.flush()
 func possess():possession_core.possess()
 func dash():possession_core.dash()
 func abandon():possession_core.abandon()
