@@ -37,4 +37,4 @@ Orden de las specs (cada una depende de la anterior; un commit por spec, el jueg
 6. [core/spawning](../specs/core/spawning/spec.md) (`en-revision`).
 7. [services/save](../specs/services/save/spec.md) (`en-revision`).
 8. [core/run-composition](../specs/core/run-composition/spec.md) (`en-revision`): `main.gd` usa la partida por composición.
-9. [view/scenes](../specs/view/scenes/spec.md) (paraguas, `en-curso`): dibujado repartido en `view/`, en cuatro specs: [menus](../specs/view/menus/spec.md) (`en-revision`), [hud](../specs/view/hud/spec.md) (`en-revision`), [modals](../specs/view/modals/spec.md) (`en-revision`) y [field](../specs/view/field/spec.md).
+9. [view/scenes](../specs/view/scenes/spec.md) (paraguas, `en-curso`): dibujado repartido en `view/`, en cuatro specs: [menus](../specs/view/menus/spec.md) (`en-revision`), [hud](../specs/view/hud/spec.md) (`en-revision`), [modals](../specs/view/modals/spec.md) (`en-revision`) y [field](../specs/view/field/spec.md) (`en-revision`).
