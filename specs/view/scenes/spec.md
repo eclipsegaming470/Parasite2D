@@ -1,12 +1,12 @@
 ---
-status: borrador
+status: en-curso
 depends_on: [run-composition]
 blocks: []
 ---
 
 # Dibujado repartido en escenas de view/
 
-Paso 4 de la migración de [arquitectura por capas](../../../docs/adr/2026-12-16-arquitectura-por-capas.md). Refactor: **el juego se comporta igual y se ve igual**. Spec grande: se parte en 2–3 al llegar (p. ej. menús y modales, HUD, campo y criaturas).
+Paso 4 de la migración de [arquitectura por capas](../../../docs/adr/2026-12-16-arquitectura-por-capas.md). Refactor: **el juego se comporta igual y se ve igual**. Spec paraguas: se parte en cuatro specs que se ejecutan en este orden: [menus](../menus/spec.md), [hud](../hud/spec.md), [modals](../modals/spec.md) y [field](../field/spec.md). Esta spec pasa a `hecho` cuando las cuatro lo estén. Decisión: el dibujado se reparte en scripts `view/*_view.gd` que dibujan sobre el mismo lienzo de `main.gd` (un solo `CanvasItem`); convertirlos en nodos hijos queda fuera de alcance por riesgo de orden de dibujo y coste en móvil.
 
 ## Objetivo
 Repartir el dibujado por código de `main.gd` en escenas y scripts de `view/`, que leen el estado de `core/` y no contienen reglas.

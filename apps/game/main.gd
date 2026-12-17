@@ -29,6 +29,8 @@ var buttons=[]
 var mouse=Vector2.ZERO
 var game=Run.new()
 var state=game.state
+const MenuViewScript=preload("res://view/menu_view.gd")
+var menu_view=MenuViewScript.new(self)
 var stars=[]
 var page=0
 var last_hover=""
@@ -294,121 +296,6 @@ func audio_btn():
   for j in [7,12]:draw_arc(Vector2.ZERO,j,-.85,.85,20,LIME,2.4,true)
  else:draw_line(Vector2(-12,12),Vector2(12,-12),PINK,3,true)
  draw_set_transform(Vector2.ZERO)
-func space():
- for a in stars:
-  var p=Vector2(fposmod(a.x-state.t*5.*a.z,1280),a.y)
-  var c=Color(WHITE,.38+.28*sin(a.x+state.t*2.))
-  draw_circle(p,a.z*1.9,c)
-  if a.z>.94:
-   draw_line(p-Vector2(0,6),p+Vector2(0,6),c,1.4)
-   draw_line(p-Vector2(5,0),p+Vector2(5,0),c,1.4)
- for j in 12:
-  var p=Vector2(fposmod(j*829.-state.t*90.,1620.)-150,fposmod(j*121.+state.t*35.,820.)-50)
-  draw_line(p,p+Vector2(110,-43),Color(VIOLET,.21),1.+j%3,true)
-func home():
- var p=Vector2(930,353)
- light(p,498,Color("ba8016f9"))
- for j in 20:
-  var v=Vector2.RIGHT.rotated(j*2.4+state.t*.025)
-  draw_colored_polygon(PackedVector2Array([p+v*170,p+v*(315+j%5*46),p+v.rotated(.05+j%3*.035)*220]),Color(PINK,.32) if j%3==0 else Color(VIOLET,.18))
- draw_circle(p,261,Color("fb348c"))
- var disk=PackedVector2Array()
- var shades=PackedColorArray()
- for j in 150:
-  var v=Vector2.RIGHT.rotated(j*TAU/150.)
-  disk.append(p+v*247.)
-  shades.append(GOLD.lerp(PINK,.5+v.y*.5))
- draw_polygon(disk,shades)
- for j in 3:
-  draw_arc(p,267+j*10,state.t*.3+j*2.,state.t*.3+j*2.+1.7,90,Color(WHITE,.5),2,true)
- draw_set_transform(p,-.39,Vector2(1,.33))
- draw_arc(Vector2.ZERO,381,0,TAU,128,PINK,13,true)
- draw_arc(Vector2.ZERO,394,0,TAU,128,Color(WHITE,.8),3,true)
- draw_set_transform(Vector2.ZERO)
- var h=p+Vector2(14*sin(state.t*.75),16*sin(state.t*1.72)+9)
- var angle=.07*sin(state.t*1.25)-.075
- var pose=24+int(state.t*12.)%24
- sprite(20,pose,h+Vector2(9,19),702,true,Color("a5070423"),false,angle)
- sprite(20,pose,h,702,true,Color.WHITE,false,angle)
- for offset in [Vector2(-82,-1),Vector2(-165,-25)]:
-  light(h+offset.rotated(angle),44,Color(1.,.36,.015,.4))
- for j in 24:
-  var v=Vector2.RIGHT.rotated(j*2.34+state.t*.09)
-  var a=p+v*(307.+sin(j*17.)*66.)
-  var k=4+j%6
-  draw_colored_polygon(PackedVector2Array([a-v*k,a+v.orthogonal()*k*.6,a+v*k*1.7]),LIME if j%3==0 else PINK)
- for j in 3:panel(87+j*16,114,13,20,PINK)
- txt("DEBILITA    /    POSEE    /    SOBREVIVE",150,132,18,LIME,0,.13)
- for j in 4:panel(57+j*18,252+j*6,485-j*23,14-j*2,PINK)
- for j in 3:txt("PARASITE",66-j*3,262-j*6,126,[PINK,INK,WHITE][j],0,.19,564)
- btn("campaign","CAMPAÑA",91,345,400,74,true,"planet",30)
- btn("survival","SUPERVIVENCIA",80,439,400,72,false,"skull",27)
- btn("archive","ARCHIVO",70,532,236,55,false,"book",20)
- btn("help","¿CÓMO JUGAR?",309,532,163,55,false,"",16)
- audio_btn()
-func header(title):
- txt(title,60,104,53,WHITE,0,.13)
- panel(60,119,1160,3,Color("584276"),0)
- panel(60,116,145,7,PINK)
- btn("home","VOLVER",1050,51,165,46,false,"",18)
-func selection():
- header("SUPERVIVENCIA" if state.endless else "CAMPAÑA")
- txt("ELIGE TU PLANETA",640,179,22,LIME,1,.11)
- for j in 5:
-  var x=51+j*237
-  var r=Rect2(x,212,226,408)
-  buttons.append({"r":r,"id":"world"+str(j)})
-  var on=r.has_point(mouse)
-  var c=LIME if on else VIOLET
-  draw_rect(r,Color("17142f"))
-  var a=tex("sky"+str(j))
-  draw_texture_rect_region(a,Rect2(x,212,226,218),Rect2(100,0,250,250))
-  txt("0"+str(j+1),x+15,253,26,c)
-  light(Vector2(x+113,398),126,Color("9625074f"))
-  if j<4:sprite(j*5+4,int(state.t*28.)%24 if on else 24+int(state.t*12.)%24,Vector2(x+113,371),194,true)
-  else:pic("a13_4",Vector2(x+113,380),171)
-  txt(game.planets[j],x+113,497,18,WHITE,1,0,207)
-  var k=str(j)
-  var info="VISTA PREVIA" if j==4 else ("RÉCORD   "+str(game.profile.get_value("data",k+"best",0)) if state.endless else ("COMPLETADO" if game.profile.get_value("data",k+"won",0) else str(game.goals[j])+"  COMBUSTIBLE"))
-  txt(info,x+113,533,14,c,1)
-  draw_rect(Rect2(x,565,226,55),c if on else Color("322654"))
-  txt("EXPLORAR" if j==4 else "JUGAR   >>",x+113,600,20,INK if on else WHITE,1,.12)
-  draw_rect(r,c if on else Color("574479"),false,3)
-func archive():
- header("ARCHIVO XENOBIOLÓGICO")
- btn("prev","<",355,154,65,46)
- btn("next",">",860,154,65,46)
- txt(game.planets[page],640,189,28,LIME,1)
- for i in 5:
-  var x=49+i*238
-  var key=str(page)
-  var n=game.profile.get_value("data",key+"kills"+str(i),0)
-  var seen=game.profile.get_value("data",key+"seen"+str(i),0)
-  var opened=n>=(20 if i<4 else 1)
-  var taken=game.profile.get_value("data",key+"host"+str(i),0)
-  panel(x,245,228,355,Color("201939"))
-  txt(game.species[page][i] if seen else "???",x+115,293,20,WHITE,1,0,201)
-  var center=Vector2(x+114,397)
-  sprite(page*5+i,int(state.t*28.)%24,center,167,false,Color.WHITE if opened else INK)
-  if opened and taken:sprite(page*5+i,int(state.t*28.)%24,center+Vector2(52,35),110,false,Color.WHITE,true)
-  txt(str(n)+" BAJAS",x+114,521,18,LIME if opened else VIOLET,1)
-  txt(str(game.lives[page][i])+" PV" if opened else ("JEFE" if i==4 else "REQUIERE 20"),x+114,558,15,WHITE,1)
-func help():
- header("CÓMO JUGAR")
- var lines=[
- ["01   MUÉVETE","WASD, flechas o arrastra. El parásito dispara solo al rival más cercano."],
- ["02   POSEE","Pulsa ESPACIO o POSEER cuando veas el aro turquesa. El rival debe tener 75 % de vida o menos."],
- ["03   ESQUIVA","Usa MAYÚS o DASH para atravesar ataques. Cambia de huésped cuando le quede un 40 % de vida."],
- ["04   EVOLUCIONA","Recoge orbes, elige tarjetas y compra órganos con E junto a la ruina violeta."],
- ["05   REGRESA","En campaña, sigue los indicadores dorados, reúne combustible, vence al jefe y vuelve a la cápsula."]]
- if mobile:
-  lines[0][1]="Arrastra el pulgar izquierdo para moverte. Los disparos son automáticos."
-  lines[1][1]="Toca POSEER al ver el aro turquesa. El rival debe tener un 75 % de vida o menos."
-  lines[2][1]="Toca ESQUIVAR para evitar ataques. Cambia de huésped cuando le quede un 40 % de vida."
-  lines[3][1]="Recoge orbes, elige tarjetas y toca ÓRGANOS junto a la ruina violeta."
- for j in lines.size():
-  txt(lines[j][0],103,202+j*96,24,LIME,0,.09)
-  txt(lines[j][1],103,237+j*96,19,WHITE,0,0,1070)
 func field_view():
  var layer=[]
  for d in state.decor:
@@ -1046,12 +933,12 @@ func modal():
 func _draw():
  buttons.clear()
  if state.mode in ["home","select","archive","help"]:
-  space()
+  menu_view.space()
   match state.mode:
-   "home":home()
-   "select":selection()
-   "archive":archive()
-   "help":help()
+   "home":menu_view.home()
+   "select":menu_view.selection()
+   "archive":menu_view.archive()
+   "help":menu_view.help()
  else:
   field_view()
   if state.mode=="play":hud()
