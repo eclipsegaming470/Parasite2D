@@ -4,6 +4,8 @@ extends RefCounted
 # Solo datos y reglas: nada de nodos, dibujado ni audio. Lo que la vista debe mostrar u oír,
 # y las acciones de combate que dispara una posesión, salen por señales que conecta run.gd.
 
+const Torus = preload("res://core/torus.gd")
+
 signal message_requested(text: String)
 signal sound_requested(sound_name: String)
 signal effect_requested(pos: Vector2, color_name: String, kind: String, size: float, duration: float, vector: Vector2)
@@ -13,7 +15,7 @@ signal freeze_requested(enemy: Dictionary)
 signal blast_requested(pos: Vector2, radius: float, power: float)
 signal aftershock_requested(pos: Vector2, radius: float, duration: float)
 
-const WORLD_SIZE := 52.0 # Mismo toro que run.gd (SIZE); se unificará en la spec de aparición.
+
 
 var state: RunState
 var species: Array
@@ -24,7 +26,7 @@ func _init(run_state: RunState, species_names: Array) -> void:
 
 # Distancia con signo sobre el toro, de a hacia b.
 func _offset(a: Vector2, b: Vector2) -> Vector2:
-	return (b - a + Vector2.ONE * 26.).posmod(WORLD_SIZE) - Vector2.ONE * 26.
+	return Torus.offset(a, b)
 
 # Posee al rival marcado si cumple el umbral; si no, avisa de lo que falta.
 func possess() -> void:

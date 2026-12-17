@@ -17,7 +17,7 @@ APK: `.\build-android.ps1 -Format APK` ([ANDROID.md](ANDROID.md)).
 
 ## Dónde está cada cosa
 - `run.gd`: reglas de la partida. `main.gd` hereda de él y añade interfaz, entrada y dibujado.
-- `core/run_state.gd`: estado de la partida (`RunState`) · `core/mutation_system.gd`, `core/possession_system.gd` y `core/combat_system.gd`, `core/attack_system.gd` y `core/enemy_system.gd`: reglas de mutaciones, posesión, daño, ataques y enemigos (señales hacia la vista); `run.gd` los expone con una fachada temporal.
+- `core/run_state.gd`: estado de la partida (`RunState`) · `core/mutation_system.gd`, `core/possession_system.gd` y `core/combat_system.gd`, `core/attack_system.gd`, `core/enemy_system.gd` y `core/world_system.gd`: reglas de mutaciones, posesión, daño, ataques, enemigos y mundo (`core/torus.gd`: geometría) (señales hacia la vista); `run.gd` los expone con una fachada temporal.
 - `data/`: recursos de contenido (planetas, especies, mutaciones, rarezas); `data/catalog.gd` los carga en orden.
 - `mutations.gd` modificadores y sorteo · `attack_art.gd` efectos · `sound.gd` audio sintetizado.
 - `sprite_source/`: generadores de arte (Node); el juego usa los PNG ya generados.

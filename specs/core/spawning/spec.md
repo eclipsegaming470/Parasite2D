@@ -1,5 +1,5 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [combat-attacks]
 blocks: [save]
 ---
@@ -12,7 +12,7 @@ Paso 2e de la migración de [arquitectura por capas](../../../docs/adr/2026-12-1
 Sacar de `run.gd` la aparición de enemigos, objetos, decorado y el avance de oleadas y jefe a `core/`, leyendo los planetas y especies de `data/`.
 
 ## Alcance
-- Desde `run.gd`: `start` (generación del mundo), `spawn`, `drop`, `danger`, `tick`, `ready_ship`, `rel`, `project`/`screen` solo si son geometría pura.
+- Desde `run.gd`: `spawn`, `drop`, la generación del mundo de `start` (decorado, marcas, enemigos y objetos iniciales) y el avance del mundo de `tick` (oleadas, jefe, aparición, marcas, tormenta, avisos de zona y objetos), en `core/world_system.gd`; geometría del toro en `core/torus.gd`. `danger` ya pasó a `EnemySystem`. `tick` (entrada y movimiento), `ready_ship`, `project` y `screen` se quedan.
 - Decorado (`decor`, `props`) y jefe (`boss`, `boss_world`).
 - Fachada en `run.gd`.
 

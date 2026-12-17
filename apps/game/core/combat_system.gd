@@ -5,6 +5,7 @@ extends RefCounted
 # mundo (soltar objetos, guardar kills, terminar la partida), sale por señales que conecta run.gd.
 
 const Palette = preload("res://core/palette.gd")
+const Torus = preload("res://core/torus.gd")
 
 signal effect_requested(pos: Vector2, color: Color, kind: String, size: float, duration: float, vector: Vector2)
 signal sound_requested(sound_name: String, volume: float)
@@ -13,7 +14,7 @@ signal drop_requested(pos: Vector2, kind: int)
 signal kill_counted(key: String)
 signal run_finished(won: bool)
 
-const WORLD_SIZE := 52.0 # Mismo toro que run.gd (SIZE); se unificará en la spec de aparición.
+
 const COMBO_WINDOW := 4.
 const ELEMENT := {
 	"bleed": Color("ff3457"), "poison": Color("93ed35"), "fire": Color("ff7425"),
@@ -42,12 +43,12 @@ func max_hp() -> float:
 func need() -> int:
 	return 4 + state.level * 2
 
-# Distancia con signo sobre el toro, de a hacia b.
+# Distancia con signo sobre el toro, de a hacia b. Fórmula en línea (igual que Torus.offset): son caminos calientes.
 func offset_between(a: Vector2, b: Vector2) -> Vector2:
-	return (b - a + Vector2.ONE * 26.).posmod(WORLD_SIZE) - Vector2.ONE * 26.
+	return (b - a + Vector2.ONE * 26.).posmod(Torus.SIZE) - Vector2.ONE * 26.
 
 func rel(p: Vector2) -> Vector2:
-	return (p - state.pos + Vector2.ONE * 26.).posmod(WORLD_SIZE) - Vector2.ONE * 26.
+	return (p - state.pos + Vector2.ONE * 26.).posmod(Torus.SIZE) - Vector2.ONE * 26.
 
 func _effect(pos: Vector2, color: Color, kind := "burst", size := 1., duration := .34, vector := Vector2.ZERO) -> void:
 	effect_requested.emit(pos, color, kind, size, duration, vector)

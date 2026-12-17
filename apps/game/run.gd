@@ -7,7 +7,8 @@ const GOLD=Palette.GOLD
 const WHITE=Palette.WHITE
 const INK=Color("0b0921")
 const VIOLET=Color("b98aff")
-const SIZE=52.
+const Torus=preload("res://core/torus.gd")
+const SIZE=Torus.SIZE
 const Catalog=preload("res://data/catalog.gd")
 var planets=Catalog.planet_names()
 var species=Catalog.species_names()
@@ -31,6 +32,8 @@ const AttackSystemScript=preload("res://core/attack_system.gd")
 const EnemySystemScript=preload("res://core/enemy_system.gd")
 var attack_core=_make_attack_core()
 var enemy_core=EnemySystemScript.new(state,combat_core)
+const WorldSystemScript=preload("res://core/world_system.gd")
+var world_core=_make_world_core()
 var mode:
  get:return state.mode
  set(v):state.mode=v
@@ -295,25 +298,7 @@ func start():
   state.clocks[key]=0.
  state.mode="play"
  stick=-1
- for i in 237:
-  var p=Vector2(randf_range(-26,26),randf_range(-26,26))
-  if p.length()<3.5 or p.distance_to(state.pos)<4.:continue
-  var idx=randi()%props[state.planet].size()
-  state.decor.append({"p":p,"id":"a"+props[state.planet][idx],"s":randf_range(2.35,3.7) if idx<4 else randf_range(.62,1.95)})
- if state.planet<4:
-  if not state.endless:
-   for i in 3:
-    var p=Vector2.RIGHT.rotated(-.35+i*TAU/3)*(10+i*4)
-    state.marks.append({"p":p,"i":i})
-    if state.planet==3:spawn(i,p,true)
-   if state.planet==0:spawn(5,Vector2(-10,-10))
-  for i in (60 if state.endless else 23):
-   spawn(i%4,Vector2.RIGHT.rotated(i*2.4)*randf_range(6.,20.))
-  spawn(0,state.pos+Vector2(3.6,1.6))
-  spawn(1,state.pos+Vector2(-4,-3))
-  for i in 42:
-   drop(Vector2(randf_range(-25,25),randf_range(-25,25)),2)
-  say("Debilita y posee al rival marcado" if state.planet!=2 or state.endless else "El mamut llegará en 90 s")
+ world_core.populate()
  if sound.enabled:sound.music.play()
 func rel(p):
  return (p-state.pos+Vector2.ONE*26.).posmod(SIZE)-Vector2.ONE*26.
@@ -360,33 +345,18 @@ func _make_attack_core():
  m.volley_requested.connect(func(origin,enemy,slot,count,clone):show_volley(origin,enemy,slot,count,clone))
  m.whip_requested.connect(func(p,radius):effect(p,PINK,"whip",radius,AttackArt.SWEEP))
  return m
+func _make_world_core():
+ var m=WorldSystemScript.new(state,combat_core,enemy_core,lives,species,props)
+ m.message_requested.connect(func(text):say(text))
+ m.progress_recorded.connect(func(key,per_planet):
+  if per_planet:save(key,1)
+  else:profile.set_value("data",key,1))
+ return m
 func say(s):
  notice=s
  state.clocks.notice=2.6
-func spawn(i,p,thief=false):
- var life=80 if i==5 else lives[state.boss_world if i==4 else state.planet][i]
- if state.endless and i<4:life*=1.+.12*(state.wave-1+state.penalty)
- var e={"cast":0.,"recoil":0.,"walk":randf(),"moving":true,"i":i,"p":p,"h":float(life),"cap":life,"thief":thief,"wait":randf_range(2.4,6.5),"flash":0.,"charge":0.,"aim":Vector2.ZERO,"seed":randf()*9.,"dir":-1}
- for key in ["bleed","poison","ice","shock","fire","weak","infection","acid","mutant","lock"]:e[key]=0.
- e.sepsis=false
- e.elite=false
- if i<4 and not thief:
-  state.serial+=1
-  if state.serial%11==0:
-   e.elite=true
-   e.cap*=1.5
-   e.h=e.cap
- state.mobs.append(e)
- if i<4:save("seen"+str(i),1)
- if i==4:
-  state.boss=e
-  e.wait=1.
-  profile.set_value("data",str(state.boss_world)+"seen4",1)
-  state.clocks.escape=90.
-  say(species[state.boss_world][4].to_upper())
-  sound.play("boom")
-func drop(p,i):
- state.items.append({"p":p,"i":i})
+func spawn(i,p,thief=false):world_core.spawn(i,p,thief)
+func drop(p,i):world_core.drop(p,i)
 func effect(p,c,kind="burst",s=1.,dur=.34,v=Vector2.ZERO):
  if state.fx.size()>=110:state.fx.pop_front()
  state.fx.append({"p":p,"c":c,"k":kind,"s":s,"d":dur,"left":dur,"v":v})
@@ -430,7 +400,6 @@ func advance_spells(dt):enemy_core.advance_spells(dt)
 func walk_enemy(e,delta):enemy_core.walk_enemy(e,delta)
 func offset_between(a,b):
  return (b-a+Vector2.ONE*26.).posmod(SIZE)-Vector2.ONE*26.
-
 func zone(p,kind,r,duration):combat_core.zone(p,kind,r,duration)
 func blast(p,r,n):attack_core.blast(p,r,n)
 func closest(p,r,skip=[]):return combat_core.closest(p,r,skip)
@@ -494,64 +463,7 @@ func tick(dt):
  if state.clocks.regen<=0:
   state.clocks.regen=5.
   state.hp=minf(maxhp(),state.hp+state.perks[4]*2.)
- if state.endless:
-  var n=1+int(state.elapsed/60)
-  if state.wave<n:
-   state.wave=n
-   say("Oleada "+str(state.wave))
-   if state.wave%5==0:
-    for j in int(state.mobs.size()/2):state.mobs.pop_back()
-    state.boss_world=(int(state.wave/5)-1)%3
-    spawn(4,state.pos+Vector2(0,-9))
-  if not state.boss.is_empty() and state.clocks.escape<=0:
-   state.mobs.erase(state.boss)
-   state.boss={}
-   state.penalty+=1
-   say("El jefe escapó • Horda reforzada")
- elif state.elapsed>=90 and state.boss.is_empty() and not state.defeated:
-  spawn(4,state.pos+Vector2(0,-9))
- if state.clocks.spawn<=0 and state.clocks.rest<=0:
-  state.clocks.spawn=.44 if state.endless else .85
-  var cap=mini(400,50+10*state.wave) if state.endless else mini(48,22+int(state.elapsed/5))
-  if state.endless and not state.boss.is_empty():cap=int(cap/2)
-  if state.mobs.size()<cap:spawn(randi()%4,state.pos+Vector2.RIGHT.rotated(randf()*TAU)*13.)
- for m in state.marks.duplicate():
-  if state.planet==0 or (state.planet==1 and m.i<2):
-   if rel(m.p).length()<1.45:
-    state.marks.erase(m)
-    state.pieces+=1
-    sound.play("pick")
-    effect(m.p,GOLD,"burst")
-    say("Pieza recuperada")
- if state.planet==1 and state.clocks.storm<=0:
-  danger(state.pos,2.1,1.35,1)
-  state.clocks.storm=5.
- for h in state.hazards.duplicate():
-  h.left-=dt
-  if h.left<=0:
-   state.hazards.erase(h)
-   if h.kind==1:effect(h.p,CYAN,"bolt",1.,.37)
-   if h.kind==2:danger(h.p,h.r*.9,1.8,5)
-   effect(h.p,PINK,"burst",h.r)
-   if rel(h.p).length()<h.r:hurt(7)
-   for m in state.marks.duplicate():
-    if h.kind==1 and state.planet==1 and m.i==2 and rel(h.p).distance_to(rel(m.p))<2.7:
-     state.marks.erase(m)
-     state.pieces+=1
-     say("Giroscopio liberado")
- for a in state.items.duplicate():
-  var r=rel(a.p)
-  if r.length()<3.3+state.perks[5]*1.6:
-   a.p-=r.normalized()*dt*12.
-   if r.length()<.68:
-    state.items.erase(a)
-    sound.play("pick",-14)
-    if a.i==0:state.xp+=3
-    if a.i==1:state.hp=minf(maxhp(),state.hp+7.*state.mods.pickup)
-    if a.i==2:
-     state.fuel+=4
-     state.mass+=5
-     state.xp+=1
+ world_core.update(dt)
  advance_spells(dt*.45 if state.clocks.slow>0 else dt)
  if state.mode!="play":return
  combat(dt)
