@@ -26,8 +26,13 @@ flowchart LR
   C -. señales .-> V
 ```
 
-Migración, una spec por paso y sin cambiar el comportamiento:
-1. Datos a recursos: [specs/data/game-data-resources](../specs/data/game-data-resources/spec.md) (`en-revision`).
-2. Partir `run.gd` en módulos de `core/` con estado de partida explícito.
-3. `main.gd` usa el estado por composición en vez de heredar.
-4. Dibujado repartido en escenas de `view/`.
+Orden de las specs (cada una depende de la anterior; un commit por spec, el juego jugable en cada paso):
+1. [data/game-data-resources](../specs/data/game-data-resources/spec.md) (`en-revision`).
+2. [core/run-state](../specs/core/run-state/spec.md): estado de partida explícito.
+3. [core/mutations](../specs/core/mutations/spec.md).
+4. [core/possession](../specs/core/possession/spec.md).
+5. [core/combat](../specs/core/combat/spec.md).
+6. [core/spawning](../specs/core/spawning/spec.md).
+7. [services/save](../specs/services/save/spec.md).
+8. [core/run-composition](../specs/core/run-composition/spec.md): `main.gd` usa la partida por composición y se quita la fachada.
+9. [view/scenes](../specs/view/scenes/spec.md): dibujado repartido en escenas.
