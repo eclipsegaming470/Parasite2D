@@ -30,7 +30,7 @@ func run():
  # Check the bundled font without relying on platform-specific fallback fonts.
  var glyphs=g.FONT.get_supported_chars()
  for id in g.game.cards.size():
-  for letter in g.game.cards[id][0]+g.game.cards[id][1]+g.price_text(id):
+  for letter in g.game.cards[id][0]+g.game.cards[id][1]+g.modal_view.price_text(id):
    assert(glyphs.contains(letter),"Missing card glyph: "+letter)
  var counts=[0,0,0,0,0]
  for j in 5000:
