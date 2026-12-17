@@ -1,5 +1,5 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [game-data-resources]
 blocks: []
 ---
