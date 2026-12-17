@@ -31,7 +31,8 @@ Orden de las specs (cada una depende de la anterior; un commit por spec, el jueg
 2. [core/run-state](../specs/core/run-state/spec.md): estado de partida explícito (`en-revision`).
 3. [core/mutations](../specs/core/mutations/spec.md) (`en-revision`).
 4. [core/possession](../specs/core/possession/spec.md) (`en-revision`).
-5. [core/combat](../specs/core/combat/spec.md).
+5. [core/combat](../specs/core/combat/spec.md) (`en-revision`): daño, estados y reacciones.
+5b. [core/combat-attacks](../specs/core/combat-attacks/spec.md): ataques, proyectiles y bucle de combate.
 6. [core/spawning](../specs/core/spawning/spec.md).
 7. [services/save](../specs/services/save/spec.md).
 8. [core/run-composition](../specs/core/run-composition/spec.md): `main.gd` usa la partida por composición y se quita la fachada.

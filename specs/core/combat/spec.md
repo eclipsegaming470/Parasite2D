@@ -1,7 +1,7 @@
 ---
-status: borrador
+status: en-revision
 depends_on: [possession]
-blocks: [spawning]
+blocks: [combat-attacks]
 ---
 
 # Combate, estados y reacciones a core/
@@ -12,7 +12,8 @@ Paso 2d de la migración de [arquitectura por capas](../../../docs/adr/2026-12-1
 Sacar de `run.gd` daño, estados alterados, reacciones y ataques a módulos de `core/` sobre `RunState`.
 
 ## Alcance
-- Desde `run.gd`: `multiplier`, `register_kill`, `impact`, `react`, `apply_state`, `status_tick`, `damage`, `hurt`, `strike`, `sweep`, `launch`, `advance_spells`, `walk_enemy`, `blast`, `lightning`, `pierce`, `zone`, `special_attacks`, `combat`, `smash`, `show_volley`.
+- Bloque 1 (esta spec): `multiplier`, `register_kill`, `impact`, `react`, `apply_state`, `status_tick`, `death_view`, `damage`, `hurt`, `closest` y `zone`, más las tablas `ELEMENT`, `REACTIONS` y `COMBO_WINDOW`, en `core/combat_system.gd`.
+- Bloque 2, que pasa a la spec [combat-attacks](../combat-attacks/spec.md): `strike`, `sweep`, `launch`, `advance_spells`, `walk_enemy`, `blast`, `lightning`, `pierce`, `special_attacks`, `host_attack`, `combat`, `smash`, `show_volley`, `danger`, `process_mutations`.
 - Tablas `ELEMENT` y `REACTIONS`, y la lógica de combo.
 - Fachada en `run.gd`.
 
