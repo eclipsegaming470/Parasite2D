@@ -21,6 +21,12 @@ APK: `.\build-android.ps1 -Format APK` ([ANDROID.md](ANDROID.md)).
 - `sprite_source/`: generadores de arte (Node); el juego usa los PNG ya generados.
 - `ohmygame.json`: configuración de OhMyGame; las pruebas viven en `.ohmygame/`.
 
+## Arquitectura (resumen; detalle en el skill `game-architecture`)
+- Capas destino: `core/` (reglas puras, sin nodos) · `data/` (`Resource` de contenido y balance) · `view/` (escenas y dibujado) · `services/` (guardado, audio). `view → core → data`.
+- Código nuevo: un script por responsabilidad, tipado, sin reglas en `_draw`/`_process`; el contenido nuevo es un recurso, no un `match` en `run.gd`.
+- No añadas sistemas a `run.gd` ni a `main.gd`. Composición sobre herencia; KISS y YAGNI.
+- Plan de migración: [docs/architecture.md](../../docs/architecture.md).
+
 ## Trampas
 - Las capturas de las pruebas se escriben en `.ohmygame/` (ignoradas).
 - El guardado es `user://parasite.cfg` con claves por planeta e índice.

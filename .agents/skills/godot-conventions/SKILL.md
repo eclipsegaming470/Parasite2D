@@ -5,6 +5,8 @@ description: Convenciones de GDScript y del proyecto Godot de PARASITE. Úsalo a
 
 # godot-conventions
 
+Capas, patrones y antipatrones: skill `game-architecture`. Aquí solo el estilo del código.
+
 ## Antes de escribir
 - Confirma la versión en `docs/stack.md` y verifica la API en Context7 o docs.godotengine.org; no uses memoria (Godot cambia entre versiones menores).
 

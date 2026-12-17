@@ -53,6 +53,7 @@ Roguelite de supervivencia y terror biológico para Android en Godot (GDScript):
 | `project-interview` | Alcance o decisión poco claros |
 | `design-session` | Madurar una idea de diseño |
 | `godot-conventions` | Escribir o revisar GDScript y escenas |
+| `game-architecture` | Diseñar un sistema, añadir contenido o refactorizar `run.gd`/`main.gd` |
 | `possession-mechanic` | Posesión, huéspedes, objetivo |
 | `weapons-and-enemies` | Armas, enemigos, ataques, mutaciones |
 | `android-build` | APK/AAB, teléfono, rendimiento |
