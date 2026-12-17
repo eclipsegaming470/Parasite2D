@@ -31,6 +31,8 @@ var game=Run.new()
 var state=game.state
 const MenuViewScript=preload("res://view/menu_view.gd")
 var menu_view=MenuViewScript.new(self)
+const HudViewScript=preload("res://view/hud_view.gd")
+var hud_view=HudViewScript.new(self)
 var stars=[]
 var page=0
 var last_hover=""
@@ -680,19 +682,6 @@ func fall_view(f,p,k):
   else:delta.y+=56*age*age
   shard(q+delta,v*k*(1.6 if f.style=="ice" else 1.),(5+j%4)*k,c.lightened(.24 if j%2 else 0.))
 
-func streak_hud():
- if state.combo>=2:
-  var hue=GOLD if state.combo>=5 else CYAN
-  panel(908,117,266,68,Color(INK,.92))
-  txt("MASACRE" if state.combo>=50 else "COMBO",927,146,17,hue,0,0,92)
-  txt(str(state.combo),1053,146,21,WHITE,1,0,51)
-  txt(("×%.1f"%game.multiplier()).replace(".",","),1152,148,25+int(state.clocks.milestone*5),hue,2,0,71)
-  bar(929,161,222,8,state.clocks.combo/COMBO_WINDOW,hue)
- if state.clocks.reaction>0:
-  var data=REACTIONS[state.reaction_id]
-  panel(26,186,298,42,Color(INK,.91))
-  txt(data[0].to_upper(),175,214,19,ELEMENT[data[3]],1,.08,271)
-
 func reaction_book():
  txt("REACCIONES",640,66,44,LIME,1,.09)
  txt("Hielo · Camuflaje y Distorsión     /     Fuego · Láser, Misiles y Cuerpo explosivo     /     Infección · Simbiosis y Enjambre",640,109,18,WHITE,1,0,1160)
@@ -713,67 +702,6 @@ func bar(x,y,w,h,frac,c):
  if frac>0:draw_rect(Rect2(x,y,w*minf(1.,frac),h),c)
 func timer(a):
  return "%02d:%02d"%[int(a)/60,int(a)%60]
-func hud():
- btn("pause","II",1187,22,75,72 if mobile else 51,false,"",25)
- if mobile or state.stick>=0:
-  var pad=state.anchor if state.stick>=0 else Vector2(147,512)
-  draw_circle(pad,72,Color(INK,.46))
-  draw_circle(pad,67,Color(WHITE,.42),false,3,true)
-  for j in 4:
-   var axis=Vector2.RIGHT.rotated(j*PI/2.)
-   draw_line(pad+axis*52,pad+axis*63,Color(WHITE,.6),4,true)
-  var thumb=pad+(state.tip-state.anchor).limit_length(56) if state.stick>=0 else pad
-  draw_circle(thumb,30,Color(WHITE,.46))
-  draw_circle(thumb,30,Color(WHITE,.82),false,2,true)
- if state.planet==4:
-  txt(game.planets[4]+"   /   VISTA PREVIA",44,57,22)
-  return
- panel(23,18,336,86,Color(INK,.9))
- sprite(20 if state.host<0 else state.planet*5+state.host,27,Vector2(71,60),83,false,Color.WHITE,state.host>=0)
- txt("PARÁSITO D" if state.host<0 else game.species[state.planet][state.host].to_upper(),117,46,18,WHITE,0,.1,144)
- txt("%d / %d"%[ceili(state.hp),ceili(game.maxhp())],335,45,16,LIME,2)
- bar(115,56,216,13,state.hp/game.maxhp(),LIME)
- if state.host>=0:bar(115,77,216,9,state.shell/state.shell_max,CYAN)
- else:txt("SIN HUÉSPED",115,90,13,VIOLET)
- panel(22,111,302,33,Color(INK,.9))
- txt("NV. "+str(state.level),40,134,16)
- bar(105,123,196,8,float(state.xp)/game.need(),VIOLET)
- panel(471,16,338,70,Color(INK,.89))
- txt(timer(state.elapsed),640,53,31,WHITE,1,.08)
- txt(("OLEADA   "+str(state.wave)) if state.endless else game.planets[state.planet].to_upper(),640,75,15,CYAN,1)
- if not state.boss.is_empty():
-  bar(444,117,392,13,state.boss.h/state.boss.cap,PINK)
-  txt(game.species[state.boss_world][4].to_upper()+("   "+timer(state.clocks.escape) if state.endless else ""),640,109,17,WHITE,1)
- panel(901,18,275,86,Color(INK,.9))
- txt("PUNTOS" if state.endless else "COMBUSTIBLE",921,47,16,GOLD)
- txt(str(state.score) if state.endless else "%d / %d"%[state.fuel,game.goals[state.planet]],1152,47,18,WHITE,2)
- txt("BIOMASA",921,73,16,VIOLET)
- txt(state.mass,1152,73,18,WHITE,2)
- bar(922,85,228,6,float(state.fuel)/game.goals[state.planet] if not state.endless else fmod(state.elapsed,60.)/60.,GOLD)
- if not state.endless:
-  panel(22,621,468,77,Color(INK,.88))
-  var s=game.missions[state.planet] if state.pieces<3 or not state.core else ("Vuelve a la Semilla" if game.ready_ship() else ("Reúne combustible" if state.defeated else "Derrota al jefe"))
-  txt(s,44,651,18,WHITE,0,0,422)
-  txt(("PILARES  " if state.planet==2 else "PIEZAS  ")+str(state.pieces)+"/3     "+("JEFE EN "+timer(90-state.elapsed) if state.elapsed<90 else ("JEFE ABATIDO" if state.defeated else "JEFE ACTIVO")),44,680,16,GOLD)
- streak_hud()
- if state.mutation_time>0:
-  panel(362,200,556,38,Color(INK,.9))
-  txt(state.mutation_message,640,226,20,GOLD,1,.06,522)
- if state.clocks.chain>0:txt("SALTO EXTRA   %.1f"%state.clocks.chain,1139,515,20,LIME,1)
- if state.elite_host:txt("ÉLITE   %.1f"%state.clocks.elite,45,172,19,GOLD)
- if state.clocks.notice>0:
-  panel(401,155,478,39,Color(INK,.84))
-  txt(state.notice,640,181,18,WHITE,1,0,453)
- if mobile:
-  if game.rel(state.shop).length()<2.4:btn("shop","ÓRGANOS",520,575,240,78,true,"",24)
-  btn("dash","ESQUIVAR" if state.clocks.dash<=0 else "%.1f"%state.clocks.dash,856,575,173,97,false,"",22)
-  btn("possess","POSEER" if state.clocks.possess<=0 else "%.1f"%state.clocks.possess,1048,538,193,115,not state.target.is_empty(),"",27)
-  return
- if game.rel(state.shop).length()<2.4:btn("shop","E   ÓRGANOS",540,559,200,49,true,"",19)
- btn("dash","DASH" if state.clocks.dash<=0 else "%.1f"%state.clocks.dash,933,627,119,64,false,"",20)
- btn("possess","POSEER" if state.clocks.possess<=0 else "%.1f"%state.clocks.possess,1060,610,188,81,not state.target.is_empty(),"",26)
- txt("MAYÚS",995,617,14,WHITE,1)
- txt("ESPACIO",1156,599,14,WHITE,1)
 func mutation_art(id,center,size):
  var sheet=tex("mutations"+str(int(id/16)))
  var cell=sheet.get_size()/4.
@@ -941,7 +869,7 @@ func _draw():
    "help":menu_view.help()
  else:
   field_view()
-  if state.mode=="play":hud()
+  if state.mode=="play":hud_view.hud()
   else:modal()
 
 # Dirección de movimiento pedida por el teclado o por el stick táctil.
