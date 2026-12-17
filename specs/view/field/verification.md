@@ -9,7 +9,7 @@
   - Banco de reglas `--headless`: 392 ms (antes ~389). Misma firma de estado.
 - Revisión de `android-performance-reviewer` (lectura estática): sin regresiones de coste por fotograma; aplicado lo que sugirió (`stars` en variable local y `BASE` como constante de la vista). Lo caro que ya existía (ordenar capas con lambda, espirales de `draw_zones`) no cambia.
 - Fallo encontrado y corregido: el prefijado convirtió `func draw_zones` en `func cv.draw_zones`.
-- El error de consola "Invalid polygon data, triangulation failed" ya aparecía antes del cambio (visto en la medición previa).
+- El error de consola "Invalid polygon data, triangulation failed" ya existía antes de la migración: `shard` dibujaba un triángulo sin área cuando `k` llega a 0 al final de la caída. Corregido con una guarda en `shard` (no cambia lo que se ve).
 
 ## Qué debe probar otra persona
 Jugar un planeta de cada tipo y una partida infinita: criaturas y animaciones de ataque (zarpazo, escupitajo, rayo, misil, fuego, hielo, ácido), hechizos, caídas, zonas, marcadores (semilla, órganos), indicadores de élite y ladrón, y posesión. **En teléfono: fotogramas con una oleada grande**; es lo único que no se puede medir aquí.
