@@ -86,6 +86,7 @@ func hud():
   cv.txt(("PILARES  " if state.planet==2 else "PIEZAS  ")+str(state.pieces)+"/3     "+("JEFE EN "+cv.timer(90-state.elapsed) if state.elapsed<90 else ("JEFE ABATIDO" if state.defeated else "JEFE ACTIVO")),44,680,16,GOLD)
  streak_hud()
  alerts()
+ record_hint()
  if state.mutation_time>0:
   cv.panel(362,200,556,38,Color(INK,.9))
   cv.txt(state.mutation_message,640,226,20,GOLD,1,.06,522)
@@ -115,3 +116,10 @@ func alerts():
    var out=(edge-Vector2(640,380)).normalized()
    var side=out.orthogonal()
    cv.draw_colored_polygon(PackedVector2Array([edge+out*18.,edge-out*10.+side*14.,edge-out*10.-side*14.]),Color(PINK,pulse))
+
+# Supervivencia: cuántos puntos faltan para el récord del mapa, discreto bajo el marcador.
+func record_hint():
+ if not state.endless or state.record_before<=0:return
+ var missing=game.survival_core.points_to_record()
+ if missing>0:cv.txt("RÉCORD  "+str(state.record_before)+"   /   FALTAN "+str(missing),1036,116,14,Color(WHITE,.62),1)
+ else:cv.txt("¡NUEVO RÉCORD!",1036,116,16,GOLD,1)

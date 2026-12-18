@@ -32,4 +32,5 @@ APK: `.\build-android.ps1 -Format APK` ([ANDROID.md](ANDROID.md)).
 
 ## Trampas
 - Las capturas de las pruebas se escriben en `.ohmygame/` (ignoradas).
-- El guardado es `user://parasite.cfg` con claves por planeta e índice.
+- El guardado es `user://parasite.cfg` con claves por planeta e índice. El récord de Supervivencia es `<planeta>best_v<versión>` (`rules_version` en `data/survival.tres`); la clave antigua `best` ya no se lee.
+- Las pruebas que terminan una partida (`finish`) escriben en `user://parasite.cfg`: haz copia antes de ejecutarlas.

@@ -189,6 +189,10 @@ func modal():
   cv.btn("play","CONTINUAR",490,580,300,58,true)
  else:
   var paused=state.mode=="pause"
+  if state.endless and state.mode=="lost":
+   death_screen()
+   cv.audio_btn()
+   return
   cv.txt("PAUSA" if paused else ("EXTRACCIÓN COMPLETA" if state.mode=="win" else "FIN DE LA EXPEDICIÓN"),640,232,59,LIME if state.mode!="lost" else PINK,1,.12)
   cv.txt(cv.timer(state.elapsed)+"      /      "+str(state.kills)+" BAJAS      /      "+str(state.score)+" PUNTOS",640,303,23,WHITE,1)
   cv.btn("play" if paused else "again","CONTINUAR" if paused else "REINTENTAR",478,360,324,68,true)
@@ -199,3 +203,14 @@ func modal():
    cv.btn("reactions","REACCIONES",824,529,324,61)
    cv.btn("impact","IMPACTO   %d %%"%int(state.impact_scale*100),478,611,324,57,false,"",18)
   cv.audio_btn()
+
+# Fin de una partida de Supervivencia: el tiempo sobrevivido en grande, los puntos y lo que faltó para el récord.
+func death_screen():
+ cv.txt("FIN DE LA EXPEDICIÓN",640,130,34,PINK,1,.12)
+ cv.txt(cv.timer(state.elapsed),640,262,112,WHITE,1,.06)
+ cv.txt("TIEMPO SOBREVIVIDO",640,300,18,VIOLET,1,.12)
+ cv.txt(str(state.score)+" PUNTOS      /      "+str(state.kills)+" BAJAS",640,356,28,GOLD,1)
+ if state.new_record:cv.txt("¡NUEVO RÉCORD!",640,402,32,LIME,1,.1)
+ elif state.record_before>0:cv.txt("Faltaron %d puntos para el récord (%d)"%[state.record_before-state.score+1,state.record_before],640,402,22,WHITE,1)
+ cv.btn("again","REINTENTAR",440,440,400,78,true)
+ cv.btn("home","MENÚ PRINCIPAL",478,540,324,61)

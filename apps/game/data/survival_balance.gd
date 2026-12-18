@@ -61,3 +61,7 @@ extends Resource
 @export var boss_life_per_cycle: float = .40
 @export var boss_damage_per_cycle: float = .15
 @export var boss_rate_per_cycle: float = .10
+
+# Récords (specs/core/survival-records): el récord de Supervivencia se guarda por mapa y por versión de reglas.
+# Sube la versión cuando cambien las reglas de forma que los puntos dejen de ser comparables.
+@export var rules_version: int = 1

@@ -107,7 +107,7 @@ func start():
   state.clocks[key]=0.
  state.mode="play"
  state.stick=-1
- survival_core.reset()
+ survival_core.reset(record(survival_core.record_key()) if state.endless else 0)
  world_core.populate()
  if sound.enabled:sound.music.play()
 func rel(p):
@@ -174,7 +174,7 @@ func finish(ok):
  state.mode="win" if ok else "lost"
  sound.music.stop()
  sound.play("leap" if ok else "boom")
- if state.endless:save("best",maxi(state.score,record("best")))
+ if state.endless:save(survival_core.record_key(),survival_core.finish_run())
  if ok:save("won",1)
  save_service.flush()
 func possess():possession_core.possess()

@@ -87,3 +87,6 @@ var alerts: Array = []
 # Supervivencia, jefe (core/survival_system.gd): ciclo del jefe actual y mejora doble pendiente tras un escape.
 var boss_cycle: int = 1
 var double_next: bool = false
+# Supervivencia, récord (core/survival_system.gd): récord del mapa al empezar y resultado al morir.
+var record_before: int = 0
+var new_record: bool = false

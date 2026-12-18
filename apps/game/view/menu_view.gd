@@ -104,7 +104,7 @@ func selection():
   else:cv.pic("a13_4",Vector2(x+113,380),171)
   cv.txt(game.planets[j],x+113,497,18,WHITE,1,0,207)
   var k=str(j)
-  var info="VISTA PREVIA" if j==4 else ("RÉCORD   "+str(game.profile.get_value("data",k+"best",0)) if state.endless else ("COMPLETADO" if game.profile.get_value("data",k+"won",0) else str(game.goals[j])+"  COMBUSTIBLE"))
+  var info="VISTA PREVIA" if j==4 else ("RÉCORD   "+str(game.profile.get_value("data",k+game.survival_core.record_key(),0)) if state.endless else ("COMPLETADO" if game.profile.get_value("data",k+"won",0) else str(game.goals[j])+"  COMBUSTIBLE"))
   cv.txt(info,x+113,533,14,c,1)
   cv.draw_rect(Rect2(x,565,226,55),c if on else Color("322654"))
   cv.txt("EXPLORAR" if j==4 else "JUGAR   >>",x+113,600,20,INK if on else WHITE,1,.12)

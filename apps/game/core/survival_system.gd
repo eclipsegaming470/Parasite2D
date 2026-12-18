@@ -18,7 +18,9 @@ func _init(run_state: RunState, survival_balance: SurvivalBalance, hunter_table:
 	hunters = hunter_table
 	boss_seconds = boss_time_table
 
-func reset() -> void:
+func reset(best := 0) -> void:
+	state.record_before = best
+	state.new_record = false
 	state.turns = {"res": 0., "qty": 0., "spd": 0., "dmg": 0.}
 	state.spawn_acc = 0.
 	state.boss_cycle = 1
@@ -187,3 +189,19 @@ func boss_damage_multiplier(cycle: int) -> float:
 
 func boss_rate(cycle: int) -> float:
 	return 1. + balance.boss_rate_per_cycle * (cycle - 1)
+
+# --- Récord ---
+
+# Clave del récord por planeta: la versión de reglas separa los récords que ya no son comparables.
+func record_key() -> String:
+	return "best_v" + str(balance.rules_version)
+
+# Puntos que faltan para el récord del mapa (0 si ya se superó o no hay récord).
+func points_to_record() -> int:
+	if state.record_before <= 0:return 0
+	return maxi(0, state.record_before - state.score + 1)
+
+# Cierra la partida: devuelve el récord que hay que guardar y deja el resultado fijado.
+func finish_run() -> int:
+	state.new_record = state.score > state.record_before
+	return maxi(state.score, state.record_before)
