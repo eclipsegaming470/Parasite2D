@@ -6,3 +6,4 @@
 script = ExtResource("1_7rv3i")
 display_name = "Mamut de basalto"
 life = 650
+boss_seconds = 150.0

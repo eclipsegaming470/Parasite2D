@@ -58,7 +58,6 @@ var target: Dictionary = {}
 var boss: Dictionary = {}
 var boss_world: int = 0
 var rerolls: int = 0
-var penalty: int = 0
 var defeated: bool = false
 var core: bool = false
 var shop: Vector2 = Vector2(5,5)
@@ -85,3 +84,6 @@ var park_pos: Vector2 = Vector2.ZERO
 var burst_clock: float = 0.
 var ring_wave: int = 0
 var alerts: Array = []
+# Supervivencia, jefe (core/survival_system.gd): ciclo del jefe actual y mejora doble pendiente tras un escape.
+var boss_cycle: int = 1
+var double_next: bool = false

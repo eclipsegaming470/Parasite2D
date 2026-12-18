@@ -69,3 +69,7 @@ static func hunters() -> Array:
 
 static func survival() -> SurvivalBalance:
 	return load(DIR + "survival.tres")
+
+# Segundos base de cada jefe por planeta (0 = por defecto).
+static func boss_seconds() -> Array:
+	return _with_species().map(func(p): return p.species[4].boss_seconds)

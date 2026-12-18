@@ -53,3 +53,11 @@ extends Resource
 @export var orb_life: float = 20.
 @export var orb_blink: float = 5.
 @export var boss_loot: int = 12
+
+# Jefe periódico escalado (specs/core/survival-boss). El tiempo base propio de cada jefe está en su SpeciesDef.
+@export var boss_time_default: float = 120.
+@export var boss_time_per_cycle: float = 20.
+@export var boss_time_cap: float = 180.
+@export var boss_life_per_cycle: float = .40
+@export var boss_damage_per_cycle: float = .15
+@export var boss_rate_per_cycle: float = .10

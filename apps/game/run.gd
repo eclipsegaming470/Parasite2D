@@ -32,7 +32,7 @@ const AttackSystemScript=preload("res://core/attack_system.gd")
 const EnemySystemScript=preload("res://core/enemy_system.gd")
 var attack_core=_make_attack_core()
 const SurvivalSystemScript=preload("res://core/survival_system.gd")
-var survival_core=SurvivalSystemScript.new(state,Catalog.survival(),Catalog.hunters())
+var survival_core=SurvivalSystemScript.new(state,Catalog.survival(),Catalog.hunters(),Catalog.boss_seconds())
 var enemy_core=EnemySystemScript.new(state,combat_core,survival_core)
 var _survival_wired=_wire_survival()
 const WorldSystemScript=preload("res://core/world_system.gd")
@@ -101,7 +101,6 @@ func start():
  state.boss={}
  state.boss_world=state.planet
  state.rerolls=0
- state.penalty=0
  state.target={}
  state.clocks={"volley":.56,"fire":0.,"shot":.15,"attack":0.,"immune":1.,"dash":0.,"boost":0.,"possess":0.,"spawn":0.,"notice":0.,"storm":4.,"hurt":0.,"jump":0.,"regen":5.,"whip":1.,"rest":0.,"escape":0.,"rumble":0.}
  for key in ["chain","cloak","slow","memory","echo","clone","copy","shield","elite","electric","laser","missile","swarm","vortex","blood","status","impact","combo","reaction","milestone"]:

@@ -44,8 +44,9 @@ func drop(p: Vector2, i: int) -> void:
 
 func spawn(i: int, p: Vector2, thief := false) -> void:
 	var life = 80 if i == 5 else lives[state.boss_world if i == 4 else state.planet][i]
+	if state.endless and i == 4:life = float(life) * survival.boss_life_multiplier(state.boss_cycle)
 	if state.endless and i < 4:life = survival.life(life)
-	var e := {"cast": 0., "recoil": 0., "walk": randf(), "moving": true, "i": i, "p": p, "h": float(life), "cap": life, "thief": thief, "wait": randf_range(2.4, 6.5), "flash": 0., "charge": 0., "aim": Vector2.ZERO, "seed": randf() * 9., "dir": -1, "dmg": 1., "spd": 1., "hunter": false}
+	var e := {"cast": 0., "recoil": 0., "walk": randf(), "moving": true, "i": i, "p": p, "h": float(life), "cap": life, "thief": thief, "wait": randf_range(2.4, 6.5), "flash": 0., "charge": 0., "aim": Vector2.ZERO, "seed": randf() * 9., "dir": -1, "dmg": 1., "spd": 1., "hunter": false, "rate": 1.}
 	for key in ["bleed", "poison", "ice", "shock", "fire", "weak", "infection", "acid", "mutant", "lock"]:e[key] = 0.
 	e.sepsis = false
 	e.elite = false
@@ -57,6 +58,9 @@ func spawn(i: int, p: Vector2, thief := false) -> void:
 			e.h = e.cap
 	if state.endless:
 		e.dmg = survival.damage_multiplier()
+		if i == 4:
+			e.dmg = survival.boss_damage_multiplier(state.boss_cycle)
+			e.rate = survival.boss_rate(state.boss_cycle)
 		if i < 4 and not thief:
 			e.hunter = survival.is_hunter(state.planet, i)
 			if not e.hunter:e.spd = survival.speed_multiplier()
@@ -66,7 +70,7 @@ func spawn(i: int, p: Vector2, thief := false) -> void:
 		state.boss = e
 		e.wait = 1.
 		progress_recorded.emit(str(state.boss_world) + "seen4", false)
-		state.clocks.escape = 90.
+		state.clocks.escape = survival.boss_time(state.boss_world, state.boss_cycle) if state.endless else 90.
 		message_requested.emit(species[state.boss_world][4].to_upper())
 		_sound("boom")
 
@@ -127,13 +131,13 @@ func update(dt: float) -> void:
 				survival.advance_wave(state.wave)
 			message_requested.emit("Oleada " + str(state.wave))
 			if state.wave % 5 == 0:
-				for j in int(state.mobs.size() / 2):state.mobs.pop_back()
-				state.boss_world = (int(state.wave / 5) - 1) % 3
+				state.boss_cycle = int(state.wave / 5)
+				state.boss_world = survival.boss_world(state.boss_cycle)
 				spawn(4, state.pos + Vector2(0, -9))
 		if not state.boss.is_empty() and state.clocks.escape <= 0:
 			state.mobs.erase(state.boss)
 			state.boss = {}
-			state.penalty += 1
+			state.double_next = true
 			message_requested.emit("El jefe escapó • Horda reforzada")
 	elif state.elapsed >= 90 and state.boss.is_empty() and not state.defeated:
 		spawn(4, state.pos + Vector2(0, -9))

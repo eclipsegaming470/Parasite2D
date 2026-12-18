@@ -126,7 +126,7 @@ func step(dt: float) -> Array:
 			e.wait = 5. + randf() * 3.
 			danger(state.pos, 1.32, 1.18)
 		elif d < 8 and e.wait <= 0 and (big or state.planet * 4 + i in [3, 4, 8, 11, 12]):
-			e.wait = 3.2 if big else 5.
+			e.wait = 3.2 / e.rate if big else 5.
 			if big:
 				e.aim = -r.normalized()
 				launch(e)

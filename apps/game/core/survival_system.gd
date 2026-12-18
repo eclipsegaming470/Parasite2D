@@ -10,15 +10,19 @@ signal sound_requested(sound_name: String, volume: float)
 var state: RunState
 var balance: SurvivalBalance
 var hunters: Array  # por planeta: qué especies son cazadores
+var boss_seconds: Array  # por planeta: tiempo base del jefe (0 = por defecto)
 
-func _init(run_state: RunState, survival_balance: SurvivalBalance, hunter_table: Array) -> void:
+func _init(run_state: RunState, survival_balance: SurvivalBalance, hunter_table: Array, boss_time_table: Array) -> void:
 	state = run_state
 	balance = survival_balance
 	hunters = hunter_table
+	boss_seconds = boss_time_table
 
 func reset() -> void:
 	state.turns = {"res": 0., "qty": 0., "spd": 0., "dmg": 0.}
 	state.spawn_acc = 0.
+	state.boss_cycle = 1
+	state.double_next = false
 	state.straight_time = 0.
 	state.straight_dir = state.heading
 	state.park_time = 0.
@@ -32,6 +36,10 @@ func advance_wave(wave: int) -> void:
 	var key: String = TURN_KEYS.get((wave - 1) % 5 + 1, "")
 	if key == "":return
 	var value := balance.late_multiplier if float(wave - 1) >= balance.late_minute else 1.
+	# Un jefe que escapó duplica la siguiente mejora.
+	if state.double_next:
+		value *= 2.
+		state.double_next = false
 	state.turns[key] += value
 
 func minutes() -> float:
@@ -39,8 +47,7 @@ func minutes() -> float:
 
 # Vida de un enemigo común al nacer. Cada enemigo conserva el valor con que nació.
 func life(base: float) -> float:
-	var resistance: float = state.turns.res + state.penalty
-	return base * (1. + balance.life_per_resistance * resistance + balance.life_per_minute * minutes())
+	return base * (1. + balance.life_per_resistance * state.turns.res + balance.life_per_minute * minutes())
 
 func damage_multiplier() -> float:
 	return 1. + balance.damage_per_turn * state.turns.dmg
@@ -156,3 +163,27 @@ func queue_ring() -> void:
 		if fposmod(a - start, TAU) > gap:dirs.append(Vector2.RIGHT.rotated(a))
 	state.alerts.append({"kind": "ring", "left": balance.ring_alert, "dirs": dirs, "points": points, "gap_start": start})
 	sound_requested.emit("boom", -4.)
+
+# --- Jefe periódico ---
+
+# Planeta del jefe de un ciclo: primero el elegido, luego los demás en orden ascendente, y vuelta a empezar.
+func boss_world(cycle: int) -> int:
+	var count := hunters.size()
+	var order := [state.planet]
+	for w in count:
+		if w != state.planet:order.append(w)
+	return order[(cycle - 1) % count]
+
+# Segundos para vencerlo: base propia del jefe + 20 s por ciclo, con tope.
+func boss_time(world: int, cycle: int) -> float:
+	var base: float = boss_seconds[world] if boss_seconds[world] > 0. else balance.boss_time_default
+	return minf(base + balance.boss_time_per_cycle * (cycle - 1), balance.boss_time_cap)
+
+func boss_life_multiplier(cycle: int) -> float:
+	return 1. + balance.boss_life_per_cycle * (cycle - 1)
+
+func boss_damage_multiplier(cycle: int) -> float:
+	return damage_multiplier() * (1. + balance.boss_damage_per_cycle * (cycle - 1))
+
+func boss_rate(cycle: int) -> float:
+	return 1. + balance.boss_rate_per_cycle * (cycle - 1)
