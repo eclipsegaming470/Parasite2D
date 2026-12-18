@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="SurvivalBalance" format=3]
+
+[ext_resource type="Script" path="res://data/survival_balance.gd" id="1_surv"]
+
+[resource]
+script = ExtResource("1_surv")

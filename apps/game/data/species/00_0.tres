@@ -6,3 +6,4 @@
 script = ExtResource("1_s7575")
 display_name = "Corredor"
 life = 20
+hunter = true

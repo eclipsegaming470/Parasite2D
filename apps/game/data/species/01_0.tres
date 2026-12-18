@@ -6,3 +6,4 @@
 script = ExtResource("1_e6g7n")
 display_name = "Surcaduna"
 life = 24
+hunter = true

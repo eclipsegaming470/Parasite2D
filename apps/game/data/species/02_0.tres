@@ -6,3 +6,4 @@
 script = ExtResource("1_vpj6o")
 display_name = "Ariete de basalto"
 life = 60
+hunter = true

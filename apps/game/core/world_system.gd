@@ -13,12 +13,14 @@ signal progress_recorded(key: String, per_planet: bool)
 var state: RunState
 var combat: CombatSystem
 var enemies: EnemySystem
+var survival: SurvivalSystem
 var lives: Array
 var species: Array
 var props: Array
 
-func _init(run_state: RunState, combat_system: CombatSystem, enemy_system: EnemySystem, life_table: Array, species_names: Array, prop_table: Array) -> void:
+func _init(run_state: RunState, combat_system: CombatSystem, enemy_system: EnemySystem, survival_system: SurvivalSystem, life_table: Array, species_names: Array, prop_table: Array) -> void:
 	state = run_state
+	survival = survival_system
 	combat = combat_system
 	enemies = enemy_system
 	lives = life_table
@@ -39,8 +41,8 @@ func drop(p: Vector2, i: int) -> void:
 
 func spawn(i: int, p: Vector2, thief := false) -> void:
 	var life = 80 if i == 5 else lives[state.boss_world if i == 4 else state.planet][i]
-	if state.endless and i < 4:life *= 1. + .12 * (state.wave - 1 + state.penalty)
-	var e := {"cast": 0., "recoil": 0., "walk": randf(), "moving": true, "i": i, "p": p, "h": float(life), "cap": life, "thief": thief, "wait": randf_range(2.4, 6.5), "flash": 0., "charge": 0., "aim": Vector2.ZERO, "seed": randf() * 9., "dir": -1}
+	if state.endless and i < 4:life = survival.life(life)
+	var e := {"cast": 0., "recoil": 0., "walk": randf(), "moving": true, "i": i, "p": p, "h": float(life), "cap": life, "thief": thief, "wait": randf_range(2.4, 6.5), "flash": 0., "charge": 0., "aim": Vector2.ZERO, "seed": randf() * 9., "dir": -1, "dmg": 1., "spd": 1., "hunter": false}
 	for key in ["bleed", "poison", "ice", "shock", "fire", "weak", "infection", "acid", "mutant", "lock"]:e[key] = 0.
 	e.sepsis = false
 	e.elite = false
@@ -50,6 +52,11 @@ func spawn(i: int, p: Vector2, thief := false) -> void:
 			e.elite = true
 			e.cap *= 1.5
 			e.h = e.cap
+	if state.endless:
+		e.dmg = survival.damage_multiplier()
+		if i < 4 and not thief:
+			e.hunter = survival.is_hunter(state.planet, i)
+			if not e.hunter:e.spd = survival.speed_multiplier()
 	state.mobs.append(e)
 	if i < 4:progress_recorded.emit("seen" + str(i), true)
 	if i == 4:
@@ -74,7 +81,7 @@ func populate() -> void:
 				state.marks.append({"p": p, "i": i})
 				if state.planet == 3:spawn(i, p, true)
 			if state.planet == 0:spawn(5, Vector2(-10, -10))
-		for i in (60 if state.endless else 23):
+		for i in (survival.balance.target_per_wave if state.endless else 23):
 			spawn(i % 4, Vector2.RIGHT.rotated(i * 2.4) * randf_range(6., 20.))
 		spawn(0, state.pos + Vector2(3.6, 1.6))
 		spawn(1, state.pos + Vector2(-4, -3))
@@ -82,12 +89,37 @@ func populate() -> void:
 			drop(Vector2(randf_range(-25, 25), randf_range(-25, 25)), 2)
 		message_requested.emit("Debilita y posee al rival marcado" if state.planet != 2 or state.endless else "El mamut llegará en 90 s")
 
+# Supervivencia: la aparición no se frena al llegar al objetivo, solo cambia de ritmo (core/survival_system.gd).
+func flow_spawn(dt: float) -> void:
+	state.spawn_acc = minf(state.spawn_acc + survival.spawn_rate() * dt, 30.)
+	while state.spawn_acc >= 1.:
+		state.spawn_acc -= 1.
+		if survival.at_safety_cap():
+			state.spawn_acc = 0.
+			return
+		spawn(pick_species(), state.pos + Vector2.RIGHT.rotated(randf() * TAU) * 13.)
+
+# Especie al azar; los cazadores no pasan de su cuota de la horda.
+func pick_species() -> int:
+	var i := randi() % 4
+	if not survival.is_hunter(state.planet, i):return i
+	var count := 0
+	for e in state.mobs:
+		if e.hunter:count += 1
+	if float(count) < survival.balance.hunter_max_share * state.mobs.size():return i
+	for k in 4:
+		var j := (i + 1 + k) % 4
+		if not survival.is_hunter(state.planet, j):return j
+	return i
+
 # Avance del mundo en un fotograma: oleadas y jefe, aparición, marcas, tormenta, avisos de zona y objetos.
 func update(dt: float) -> void:
 	if state.endless:
 		var n := 1 + int(state.elapsed / 60)
 		if state.wave < n:
-			state.wave = n
+			while state.wave < n:
+				state.wave += 1
+				survival.advance_wave(state.wave)
 			message_requested.emit("Oleada " + str(state.wave))
 			if state.wave % 5 == 0:
 				for j in int(state.mobs.size() / 2):state.mobs.pop_back()
@@ -100,10 +132,11 @@ func update(dt: float) -> void:
 			message_requested.emit("El jefe escapó • Horda reforzada")
 	elif state.elapsed >= 90 and state.boss.is_empty() and not state.defeated:
 		spawn(4, state.pos + Vector2(0, -9))
-	if state.clocks.spawn <= 0 and state.clocks.rest <= 0:
-		state.clocks.spawn = .44 if state.endless else .85
-		var cap := mini(400, 50 + 10 * state.wave) if state.endless else mini(48, 22 + int(state.elapsed / 5))
-		if state.endless and not state.boss.is_empty():cap = int(cap / 2)
+	if state.endless:
+		if state.clocks.rest <= 0:flow_spawn(dt)
+	elif state.clocks.spawn <= 0 and state.clocks.rest <= 0:
+		state.clocks.spawn = .85
+		var cap := mini(48, 22 + int(state.elapsed / 5))
 		if state.mobs.size() < cap:spawn(randi() % 4, state.pos + Vector2.RIGHT.rotated(randf() * TAU) * 13.)
 	for m in state.marks.duplicate():
 		if state.planet == 0 or (state.planet == 1 and m.i < 2):

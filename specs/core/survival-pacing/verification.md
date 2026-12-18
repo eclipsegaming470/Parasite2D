@@ -1,3 +1,22 @@
 # Verificación
 
-_(pendiente: se escribe al implementar)_
+## Quien implementó (2026-12-18, Claude Code, Godot 4.8, Windows)
+- Nuevo `core/survival_system.gd` (`SurvivalSystem`): turnos del ciclo de 5 oleadas (resistencia, cantidad, velocidad, daño; ×1,5 desde el minuto 20), vida/daño/velocidad que cada enemigo conserva desde que nace, objetivo `20·n` (×1,25 por turno de cantidad, mitad con jefe), flujo de aparición (×2 bajo el objetivo, ×0,35 sobre él), techo `S` y velocidad de los cazadores por curva de minutos.
+- Cifras en `data/survival_balance.gd` (`SurvivalBalance`) y `data/survival.tres`; `SpeciesDef.hunter` (la especie 0 de cada planeta); `Catalog.survival()` y `Catalog.hunters()`.
+- `world_system.gd` y `enemy_system.gd` consultan el sistema solo con `state.endless`; `run.gd` solo lo monta. `RunState` añade `turns` y `spawn_acc`.
+- Prueba nueva `.ohmygame/survival_pacing_test.gd`: pasa (arranque con 20+2, objetivos 20–100 y mitad con jefe, turnos, vida y daño fijados al nacer, curva del cazador antes/después del minuto 6,5, la horda supera el objetivo sin matar y no pasa del techo, cazadores ≤25 %, Campaña sin cazadores ni multiplicadores).
+- Importación sin errores; pasan las 5 pruebas anteriores.
+- **Campaña intacta:** misma firma de estado (oleada, enemigos, bajas, suma de posiciones y vida) tras 3000 pasos en los planetas 0, 1 y 2, comparada con el commit anterior.
+
+## Rendimiento
+Supervivencia ahora tiene más enemigos a propósito (decisión del diseño): a los 5 min de juego sin matar hay 187 enemigos frente a 50 antes; el coste de reglas en `--headless` pasa de ~1,0 a ~1,7 ms por paso. A 500 enemigos será mayor. **Hay que medir en teléfono** y, si baja de 30 FPS sostenidos, bajar `safety_cap` en `data/survival.tres`.
+
+## Notas de criterio
+- El criterio «objetivos 40, 60, 80 y 100» se lee como el objetivo base; desde la oleada 3 se aplica además ×1,25 por turno de cantidad (75, 100, 125…), como describe la sección E1.
+- La penalización por jefe que escapa sigue siendo una mejora extra de resistencia hasta la entrega `survival-boss`, que la sustituye.
+
+## Qué debe probar otra persona
+Una partida de Supervivencia: arranque más tranquilo (20 enemigos), horda que sube cada minuto, enemigos rápidos que a partir del minuto ~6,5 alcanzan al parásito, y que Campaña se siente igual. En teléfono: fotogramas con la horda grande.
+
+## Aceptación
+_(pendiente: fecha, quién probó, dispositivo)_

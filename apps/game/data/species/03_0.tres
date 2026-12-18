@@ -6,3 +6,4 @@
 script = ExtResource("1_ne05g")
 display_name = "Galgo de escoria"
 life = 20
+hunter = true

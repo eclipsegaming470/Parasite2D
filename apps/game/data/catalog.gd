@@ -63,3 +63,9 @@ static func rarity_tints() -> Array:
 
 static func rarity_weights() -> Array:
 	return rarities().map(func(r): return r.weight)
+
+static func hunters() -> Array:
+	return _with_species().map(func(p): return p.species.map(func(s): return s.hunter))
+
+static func survival() -> SurvivalBalance:
+	return load(DIR + "survival.tres")

@@ -74,3 +74,6 @@ var stick: int = -1
 var anchor: Vector2 = Vector2.ZERO
 var tip: Vector2 = Vector2.ZERO
 var notice: String = ""
+# Supervivencia: mejoras acumuladas por turnos y acumulador de apariciones (core/survival_system.gd).
+var turns: Dictionary = {"res": 0., "qty": 0., "spd": 0., "dmg": 0.}
+var spawn_acc: float = 0.

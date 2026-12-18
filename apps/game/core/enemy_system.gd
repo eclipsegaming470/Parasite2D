@@ -8,10 +8,12 @@ const Palette = preload("res://core/palette.gd")
 
 var state: RunState
 var combat: CombatSystem
+var survival: SurvivalSystem
 
-func _init(run_state: RunState, combat_system: CombatSystem) -> void:
+func _init(run_state: RunState, combat_system: CombatSystem, survival_system: SurvivalSystem) -> void:
 	state = run_state
 	combat = combat_system
+	survival = survival_system
 
 func _effect(pos: Vector2, color: Color, kind := "burst", size := 1., duration := .34, vector := Vector2.ZERO) -> void:
 	combat.effect_requested.emit(pos, color, kind, size, duration, vector)
@@ -34,7 +36,7 @@ func launch(e: Dictionary) -> void:
 	var speed: float = [7.8, 9., 8.5, 7.2][world]
 	for index in count:
 		var dir: Vector2 = e.aim.rotated((index - (count - 1) * .5) * .25)
-		state.bolts.append({"world": world, "p": e.p + dir * .48, "dir": dir, "speed": speed, "life": 1.72, "age": 0., "boss": e.i == 4, "strength": .65 if e.weak > 0 else 1.})
+		state.bolts.append({"world": world, "p": e.p + dir * .48, "dir": dir, "speed": speed, "life": 1.72, "age": 0., "boss": e.i == 4, "strength": (.65 if e.weak > 0 else 1.) * e.dmg})
 	e.recoil = .18
 	_effect(e.p, Palette.SPELL[world], "ring", .75, .22)
 	combat.sound_requested.emit("spell", -13.)
@@ -67,6 +69,7 @@ func step(dt: float) -> Array:
 	var best := INF
 	state.target = {}
 	var grid := {}
+	var hunter_speed: float = survival.hunter_speed() if state.endless else 0.
 	var can: bool = state.clocks.possess <= 0 and (state.host < 0 or state.clocks.chain > 0 or state.shell <= state.shell_max * .4)
 	for e in state.mobs.duplicate():
 		var r := combat.rel(e.p)
@@ -92,7 +95,7 @@ func step(dt: float) -> Array:
 		if not e.thief and e.charge <= 0 and absf(r.x) > .22:e.dir = -1 if r.x > 0 else 1
 		e.wait -= dt
 		var big := i == 4
-		var speed: float = [2.15, 1.22, 1.72, 1.55, 2.35][i] * (1. + minf(.95, state.elapsed * .0018))
+		var speed: float = hunter_speed if e.hunter else [2.15, 1.22, 1.72, 1.55, 2.35][i] * (1. + minf(.95, state.elapsed * .0018)) * e.spd
 		if e.ice > 0:speed *= .75 if big else .4
 		if e.thief:
 			if d < 7:
@@ -143,5 +146,5 @@ func step(dt: float) -> Array:
 				e.charge = 1.22
 		elif d > .68:
 			walk_enemy(e, -r.normalized().rotated(sin(state.elapsed * (8. if e.mutant > 0 else 2.) + e.seed) * (1.18 if e.mutant > 0 else .19)) * dt * speed)
-		if d < (1.45 if big else .8):combat.hurt((8 if big else 3 + i * .65) * (.65 if e.weak > 0 else 1.))
+		if d < (1.45 if big else .8):combat.hurt((8 if big else 3 + i * .65) * (.65 if e.weak > 0 else 1.) * e.dmg)
 	return near

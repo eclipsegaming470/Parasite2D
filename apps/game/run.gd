@@ -31,7 +31,9 @@ var combat_core=_make_combat_core()
 const AttackSystemScript=preload("res://core/attack_system.gd")
 const EnemySystemScript=preload("res://core/enemy_system.gd")
 var attack_core=_make_attack_core()
-var enemy_core=EnemySystemScript.new(state,combat_core)
+const SurvivalSystemScript=preload("res://core/survival_system.gd")
+var survival_core=SurvivalSystemScript.new(state,Catalog.survival(),Catalog.hunters())
+var enemy_core=EnemySystemScript.new(state,combat_core,survival_core)
 const WorldSystemScript=preload("res://core/world_system.gd")
 var world_core=_make_world_core()
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
@@ -105,6 +107,7 @@ func start():
   state.clocks[key]=0.
  state.mode="play"
  state.stick=-1
+ survival_core.reset()
  world_core.populate()
  if sound.enabled:sound.music.play()
 func rel(p):
@@ -147,7 +150,7 @@ func _make_attack_core():
  m.whip_requested.connect(func(p,radius):effect(p,PINK,"whip",radius,AttackArt.SWEEP))
  return m
 func _make_world_core():
- var m=WorldSystemScript.new(state,combat_core,enemy_core,lives,species,props)
+ var m=WorldSystemScript.new(state,combat_core,enemy_core,survival_core,lives,species,props)
  m.message_requested.connect(func(text):say(text))
  m.progress_recorded.connect(func(key,per_planet):
   if per_planet:save(key,1)
