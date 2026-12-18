@@ -59,6 +59,7 @@ func field_view():
  for a in state.items:
   var p=cv.screen(a.p)
   if absf(p.x-640)>680 or absf(p.y-360)>395:continue
+  if a.has("left") and a.left<game.survival_core.balance.orb_blink and int(state.t*8.)%2==0:continue
   var c=[CYAN,PINK,GOLD][a.i]
   cv.oval(p,10,Color(INK,.5))
   p.y-=13.+4.*sin(state.t*5.+a.p.x)

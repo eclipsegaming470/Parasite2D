@@ -48,3 +48,8 @@ extends Resource
 @export var ring_distance: float = 9.5
 @export var ring_gap_degrees: float = 70.
 @export var ring_alert: float = 1.5
+
+# Orbes que caducan y botín del jefe (specs/core/survival-orbs).
+@export var orb_life: float = 20.
+@export var orb_blink: float = 5.
+@export var boss_loot: int = 12

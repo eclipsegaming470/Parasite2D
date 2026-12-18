@@ -37,7 +37,10 @@ func max_hp() -> float:
 	return state.mods.life
 
 func drop(p: Vector2, i: int) -> void:
-	state.items.append({"p": p, "i": i})
+	var item := {"p": p, "i": i}
+	# Supervivencia: los orbes de las bajas (XP y vida) caducan; los del mapa no.
+	if state.endless and i < 2:item.left = survival.balance.orb_life
+	state.items.append(item)
 
 func spawn(i: int, p: Vector2, thief := false) -> void:
 	var life = 80 if i == 5 else lives[state.boss_world if i == 4 else state.planet][i]
@@ -167,6 +170,11 @@ func update(dt: float) -> void:
 					state.pieces += 1
 					message_requested.emit("Giroscopio liberado")
 	for a in state.items.duplicate():
+		if a.has("left"):
+			a.left -= dt
+			if a.left <= 0.:
+				state.items.erase(a)
+				continue
 		var r := combat.rel(a.p)
 		if r.length() < 3.3 + state.perks[5] * 1.6:
 			a.p -= r.normalized() * dt * 12.

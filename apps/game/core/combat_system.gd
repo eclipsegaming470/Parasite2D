@@ -11,6 +11,9 @@ signal effect_requested(pos: Vector2, color: Color, kind: String, size: float, d
 signal sound_requested(sound_name: String, volume: float)
 signal message_requested(text: String)
 signal drop_requested(pos: Vector2, kind: int)
+
+# Orbes extra al vencer al jefe en Supervivencia (data/survival.tres).
+var boss_loot: int = 0
 signal kill_counted(key: String)
 signal run_finished(won: bool)
 
@@ -230,7 +233,9 @@ func damage(e: Dictionary, n: float, push := 0., direct := true, kind := "") -> 
 		state.boss = {}
 		state.defeated = true
 		state.score += 500
-		if state.endless:state.rerolls += 1
+		if state.endless:
+			state.rerolls += 1
+			for k in boss_loot:drop_requested.emit(e.p + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(.6, 2.4), 1 if k % 4 == 0 else 0)
 		state.clocks.rest = 15. if state.endless else 0.
 		state.xp += need()
 		message_requested.emit("¡Jefe abatido!   +500")

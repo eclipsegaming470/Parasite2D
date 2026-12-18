@@ -1,9 +1,9 @@
 # Tasks
 
-- [ ] Bajar `develop`; entrega anterior en `en-revision`.
-- [ ] Parámetros en `data/survival.tres`.
-- [ ] Reglas en `core/survival_system.gd` y conexión mínima en los sistemas existentes.
-- [ ] Prueba `.ohmygame/survival_orbs_test.gd` y las 5 pruebas existentes en verde.
-- [ ] Campaña intacta (misma firma de estado) y banco de rendimiento.
-- [ ] `verification.md`, `status: en-revision`, `docs/architecture.md` y `apps/game/AGENTS.md` al día. Un commit.
+- [x] Bajar `develop`; entrega anterior en `en-revision`.
+- [x] Parámetros en `data/survival.tres`.
+- [x] Reglas en `core/survival_system.gd` y conexión mínima en los sistemas existentes.
+- [x] Prueba `.ohmygame/survival_orbs_test.gd` y las 5 pruebas existentes en verde.
+- [x] Campaña intacta (misma firma de estado) y banco de rendimiento.
+- [x] `verification.md`, `status: en-revision`, `docs/architecture.md` y `apps/game/AGENTS.md` al día. Un commit.
 - [ ] Prueba humana por otra persona (partida de Supervivencia, teléfono).
