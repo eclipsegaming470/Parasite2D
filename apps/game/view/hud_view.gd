@@ -85,6 +85,7 @@ func hud():
   cv.txt(s,44,651,18,WHITE,0,0,422)
   cv.txt(("PILARES  " if state.planet==2 else "PIEZAS  ")+str(state.pieces)+"/3     "+("JEFE EN "+cv.timer(90-state.elapsed) if state.elapsed<90 else ("JEFE ABATIDO" if state.defeated else "JEFE ACTIVO")),44,680,16,GOLD)
  streak_hud()
+ alerts()
  if state.mutation_time>0:
   cv.panel(362,200,556,38,Color(INK,.9))
   cv.txt(state.mutation_message,640,226,20,GOLD,1,.06,522)
@@ -103,3 +104,14 @@ func hud():
  cv.btn("possess","POSEER" if state.clocks.possess<=0 else "%.1f"%state.clocks.possess,1060,610,188,81,not state.target.is_empty(),"",26)
  cv.txt("MAYÚS",995,617,14,WHITE,1)
  cv.txt("ESPACIO",1156,599,14,WHITE,1)
+
+# Avisos de ráfaga y cerco: flechas en el borde de la pantalla hacia donde saldrán los enemigos.
+func alerts():
+ for a in state.alerts:
+  var pulse=.55+.45*sin(state.t*24.)
+  for d in a.dirs:
+   var edge=cv.project(d*9.)
+   edge=Vector2(clampf(edge.x,56.,1224.),clampf(edge.y,150.,670.))
+   var out=(edge-Vector2(640,380)).normalized()
+   var side=out.orthogonal()
+   cv.draw_colored_polygon(PackedVector2Array([edge+out*18.,edge-out*10.+side*14.,edge-out*10.-side*14.]),Color(PINK,pulse))

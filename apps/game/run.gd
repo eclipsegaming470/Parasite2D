@@ -34,6 +34,7 @@ var attack_core=_make_attack_core()
 const SurvivalSystemScript=preload("res://core/survival_system.gd")
 var survival_core=SurvivalSystemScript.new(state,Catalog.survival(),Catalog.hunters())
 var enemy_core=EnemySystemScript.new(state,combat_core,survival_core)
+var _survival_wired=_wire_survival()
 const WorldSystemScript=preload("res://core/world_system.gd")
 var world_core=_make_world_core()
 const organs=["Vida","Ataque","Agilidad","Coraza","Simbiosis"]
@@ -149,6 +150,9 @@ func _make_attack_core():
  m.volley_requested.connect(func(origin,enemy,slot,count,clone):show_volley(origin,enemy,slot,count,clone))
  m.whip_requested.connect(func(p,radius):effect(p,PINK,"whip",radius,AttackArt.SWEEP))
  return m
+func _wire_survival():
+ survival_core.sound_requested.connect(func(n,v):sound.play(n,v))
+ return true
 func _make_world_core():
  var m=WorldSystemScript.new(state,combat_core,enemy_core,survival_core,lives,species,props)
  m.message_requested.connect(func(text):say(text))

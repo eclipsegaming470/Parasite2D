@@ -5,6 +5,8 @@ extends RefCounted
 
 const TURN_KEYS := {2: "res", 3: "qty", 4: "spd", 5: "dmg"}
 
+signal sound_requested(sound_name: String, volume: float)
+
 var state: RunState
 var balance: SurvivalBalance
 var hunters: Array  # por planeta: qué especies son cazadores
@@ -17,6 +19,13 @@ func _init(run_state: RunState, survival_balance: SurvivalBalance, hunter_table:
 func reset() -> void:
 	state.turns = {"res": 0., "qty": 0., "spd": 0., "dmg": 0.}
 	state.spawn_acc = 0.
+	state.straight_time = 0.
+	state.straight_dir = state.heading
+	state.park_time = 0.
+	state.park_pos = state.pos
+	state.burst_clock = balance.burst_interval
+	state.ring_wave = 0
+	state.alerts.clear()
 
 # Aplica la mejora de la oleada que empieza. La oleada 1 es la llegada y no mejora nada.
 func advance_wave(wave: int) -> void:
@@ -67,3 +76,83 @@ func hunter_speed() -> float:
 			var t := (m - xs[i - 1]) / (xs[i] - xs[i - 1])
 			return lerpf(ys[i - 1], ys[i], t) * balance.parasite_base_speed
 	return ys[ys.size() - 1] * balance.parasite_base_speed
+
+# --- Presión: aparición adelantada, anti-aparcamiento, ráfagas y cerco ---
+
+func parked() -> bool:
+	return state.park_time >= balance.park_seconds
+
+# Dirección de aparición: con el parásito corriendo recto, la mitad sale por delante o por los flancos.
+func spawn_angle() -> float:
+	if state.straight_time >= balance.straight_seconds and randf() < balance.forward_share:
+		return state.heading.angle() + deg_to_rad(randf_range(-balance.forward_angle_degrees, balance.forward_angle_degrees))
+	return randf() * TAU
+
+# Punto de aparición de un enemigo del flujo: fuera de la vista, salvo el anillo cercano si el parásito está quieto.
+func spawn_position() -> Vector2:
+	if parked():
+		return state.pos + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(balance.park_ring_min, balance.park_ring_max)
+	return state.pos + Vector2.RIGHT.rotated(spawn_angle()) * balance.spawn_distance
+
+# Hacia dónde corre un cazador: el punto donde estará el parásito, no donde está. r es la posición del enemigo
+# respecto al parásito (rel) y distance su módulo.
+func intercept_direction(r: Vector2, speed: float) -> Vector2:
+	if state.move.length() <= .1:return -r.normalized()
+	var t := minf(r.length() / maxf(speed, .1), balance.interceptor_max_time)
+	var future: Vector2 = r - state.heading * balance.parasite_base_speed * state.mods.speed * t
+	return -future.normalized() if future.length() > .01 else -r.normalized()
+
+# Avanza tiempos, avisos y grupos. Devuelve las posiciones donde deben aparecer enemigos ahora.
+func update(dt: float) -> Array:
+	if state.move.length() > .1:
+		if state.heading.dot(state.straight_dir) > .97:state.straight_time += dt
+		else:
+			state.straight_time = 0.
+			state.straight_dir = state.heading
+	else:state.straight_time = 0.
+	if (state.pos - state.park_pos).length() <= balance.park_radius:state.park_time += dt
+	else:
+		state.park_time = 0.
+		state.park_pos = state.pos
+	var due := []
+	for a in state.alerts.duplicate():
+		a.left -= dt
+		if a.left <= 0.:
+			state.alerts.erase(a)
+			due.append_array(a.points)
+	if state.clocks.rest > 0.:return due
+	state.burst_clock -= dt
+	if state.wave >= balance.burst_first_wave and state.burst_clock <= 0.:
+		state.burst_clock = balance.burst_interval
+		queue_burst()
+	var into_wave := state.elapsed - (state.wave - 1) * 60.
+	if state.wave >= balance.ring_first_wave and state.ring_wave < state.wave and into_wave >= balance.ring_second_in_wave and state.boss.is_empty():
+		state.ring_wave = state.wave
+		queue_ring()
+	return due
+
+# Ráfaga: un grupo desde una sola dirección, avisado antes con una flecha en el borde.
+func queue_burst() -> void:
+	var angle := spawn_angle()
+	var points := []
+	for k in balance.burst_base + state.wave:
+		var a := angle + deg_to_rad(randf_range(-balance.burst_spread_degrees, balance.burst_spread_degrees))
+		points.append(state.pos + Vector2.RIGHT.rotated(a) * (balance.spawn_distance + randf_range(0., 1.5)))
+	state.alerts.append({"kind": "burst", "left": balance.burst_alert, "dirs": [Vector2.RIGHT.rotated(angle)], "points": points})
+	sound_requested.emit("spell", -6.)
+
+# Cerco: un anillo con un hueco por donde escapar; los marcadores salen en todas las direcciones salvo el hueco.
+func queue_ring() -> void:
+	var count := balance.ring_base + state.wave
+	var gap := deg_to_rad(balance.ring_gap_degrees)
+	var start := randf() * TAU
+	var points := []
+	var dirs := []
+	for k in count:
+		var a := start + gap * .5 + (TAU - gap) * (float(k) + .5) / count
+		points.append(state.pos + Vector2.RIGHT.rotated(a) * balance.ring_distance)
+	for k in 12:
+		var a := start + TAU * (float(k) + .5) / 12.
+		if fposmod(a - start, TAU) > gap:dirs.append(Vector2.RIGHT.rotated(a))
+	state.alerts.append({"kind": "ring", "left": balance.ring_alert, "dirs": dirs, "points": points, "gap_start": start})
+	sound_requested.emit("boom", -4.)

@@ -145,6 +145,6 @@ func step(dt: float) -> Array:
 				e.aim = -r.normalized()
 				e.charge = 1.22
 		elif d > .68:
-			walk_enemy(e, -r.normalized().rotated(sin(state.elapsed * (8. if e.mutant > 0 else 2.) + e.seed) * (1.18 if e.mutant > 0 else .19)) * dt * speed)
+			walk_enemy(e, (survival.intercept_direction(r, speed) if e.hunter else -r.normalized()).rotated(sin(state.elapsed * (8. if e.mutant > 0 else 2.) + e.seed) * (1.18 if e.mutant > 0 else .19)) * dt * speed)
 		if d < (1.45 if big else .8):combat.hurt((8 if big else 3 + i * .65) * (.65 if e.weak > 0 else 1.) * e.dmg)
 	return near

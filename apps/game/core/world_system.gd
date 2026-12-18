@@ -97,7 +97,9 @@ func flow_spawn(dt: float) -> void:
 		if survival.at_safety_cap():
 			state.spawn_acc = 0.
 			return
-		spawn(pick_species(), state.pos + Vector2.RIGHT.rotated(randf() * TAU) * 13.)
+		spawn(pick_species(), survival.spawn_position())
+		var born: Dictionary = state.mobs.back()
+		if survival.parked() and born.hunter:born.wait = minf(born.wait, .5)
 
 # Especie al azar; los cazadores no pasan de su cuota de la horda.
 func pick_species() -> int:
@@ -133,6 +135,8 @@ func update(dt: float) -> void:
 	elif state.elapsed >= 90 and state.boss.is_empty() and not state.defeated:
 		spawn(4, state.pos + Vector2(0, -9))
 	if state.endless:
+		for p in survival.update(dt):
+			if not survival.at_safety_cap():spawn(pick_species(), p)
 		if state.clocks.rest <= 0:flow_spawn(dt)
 	elif state.clocks.spawn <= 0 and state.clocks.rest <= 0:
 		state.clocks.spawn = .85

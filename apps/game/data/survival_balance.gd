@@ -26,3 +26,25 @@ extends Resource
 @export var hunter_max_share: float = .25
 @export var hunter_minutes: PackedFloat32Array = PackedFloat32Array([0., 2., 4., 5., 6.5, 10., 15., 20.])
 @export var hunter_fraction: PackedFloat32Array = PackedFloat32Array([.45, .60, .75, .90, 1., 1.10, 1.20, 1.25])
+
+# Aparición, persecución y sorpresa (specs/core/survival-pressure).
+@export var spawn_distance: float = 13.
+@export var forward_share: float = .5
+@export var forward_angle_degrees: float = 70.
+@export var straight_seconds: float = 3.
+@export var park_radius: float = 2.5
+@export var park_seconds: float = 4.
+@export var park_ring_min: float = 7.
+@export var park_ring_max: float = 9.
+@export var interceptor_max_time: float = 1.2
+@export var burst_first_wave: int = 2
+@export var burst_interval: float = 25.
+@export var burst_base: int = 5
+@export var burst_alert: float = 1.
+@export var burst_spread_degrees: float = 14.
+@export var ring_first_wave: int = 3
+@export var ring_second_in_wave: float = 40.
+@export var ring_base: int = 12
+@export var ring_distance: float = 9.5
+@export var ring_gap_degrees: float = 70.
+@export var ring_alert: float = 1.5

@@ -1,5 +1,5 @@
 ---
-status: decidido
+status: en-revision
 depends_on: [survival-pacing]
 blocks: [survival-orbs]
 ---

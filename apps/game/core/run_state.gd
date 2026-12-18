@@ -77,3 +77,11 @@ var notice: String = ""
 # Supervivencia: mejoras acumuladas por turnos y acumulador de apariciones (core/survival_system.gd).
 var turns: Dictionary = {"res": 0., "qty": 0., "spd": 0., "dmg": 0.}
 var spawn_acc: float = 0.
+# Supervivencia, presión (core/survival_system.gd): tiempo en línea recta o parado, avisos y ráfagas.
+var straight_time: float = 0.
+var straight_dir: Vector2 = Vector2.RIGHT
+var park_time: float = 0.
+var park_pos: Vector2 = Vector2.ZERO
+var burst_clock: float = 0.
+var ring_wave: int = 0
+var alerts: Array = []
