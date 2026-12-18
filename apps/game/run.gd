@@ -115,7 +115,7 @@ func rel(p):
 func maxhp():
  return state.mods.life
 func need():
- return 4+state.level*2
+ return combat_core.need()
 func ready_ship():
  return state.defeated and state.core and state.pieces==3 and state.fuel>=goals[state.planet]
 func _make_mutation_core():
@@ -152,6 +152,7 @@ func _make_attack_core():
 func _wire_survival():
  survival_core.sound_requested.connect(func(n,v):sound.play(n,v))
  combat_core.boss_loot=survival_core.balance.boss_loot
+ combat_core.xp_multiplier=survival_core.balance.xp_need_multiplier
  return true
 func _make_world_core():
  var m=WorldSystemScript.new(state,combat_core,enemy_core,survival_core,lives,species,props)

@@ -20,3 +20,8 @@ Una partida de Supervivencia: arranque más tranquilo (20 enemigos), horda que s
 
 ## Aceptación
 _(pendiente: fecha, quién probó, dispositivo)_
+
+## Ajuste tras la primera prueba jugando (2026-12-18)
+- **Tirones al minuto 3:** con el techo en 500, a los 3 min había ~205 enemigos y el fotograma de dibujado pasaba de 18 ms a 33 ms en el PC (a los 4 min, 313 enemigos y 48 ms). El coste va sobre todo en dibujar criaturas (~0,1 ms cada una), no en las reglas (3 ms). Se baja `safety_cap` de 500 a **100** en `data/survival.tres` (fotograma ~20 ms a los 3 y 4 min), como prevé el diseño; sigue siendo un parámetro de prueba que hay que medir en teléfono.
+- **Subida de nivel demasiado rápida:** con tantas bajas se subía casi cada pocos segundos. Se añade `xp_need_multiplier = 2.5` (solo Supervivencia) a `data/survival.tres`: cada nivel pide 2,5 veces el XP de Campaña. Valor de prueba: ajustar con el equipo.
+- Siguiente paso posible: abaratar el dibujado de criaturas si el techo de 100 sigue siendo poco para el efecto «abrumador».

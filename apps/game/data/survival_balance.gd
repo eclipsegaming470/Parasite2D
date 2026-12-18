@@ -18,7 +18,7 @@ extends Resource
 @export var spawn_rate_step: float = .5
 @export var rate_below_target: float = 2.
 @export var rate_above_target: float = .35
-@export var safety_cap: int = 500
+@export var safety_cap: int = 100
 @export var boss_target_divisor: float = 2.
 
 # Cazadores: fracción de la velocidad base del parásito según el minuto (curva por puntos).
@@ -65,3 +65,6 @@ extends Resource
 # Récords (specs/core/survival-records): el récord de Supervivencia se guarda por mapa y por versión de reglas.
 # Sube la versión cuando cambien las reglas de forma que los puntos dejen de ser comparables.
 @export var rules_version: int = 1
+
+# Ritmo de niveles: con tanta horda se mata mucho, así que cada nivel pide más XP que en Campaña.
+@export var xp_need_multiplier: float = 2.5
