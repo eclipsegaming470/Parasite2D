@@ -185,7 +185,7 @@ func update(dt: float) -> void:
 			if r.length() < .68:
 				state.items.erase(a)
 				_sound("pick", -14.)
-				if a.i == 0:state.xp += 3
+				if a.i == 0:state.xp += survival.balance.orb_xp if state.endless else 3
 				if a.i == 1:state.hp = minf(max_hp(), state.hp + 7. * state.mods.pickup)
 				if a.i == 2:
 					state.fuel += 4

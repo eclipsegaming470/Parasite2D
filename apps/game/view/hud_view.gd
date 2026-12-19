@@ -87,6 +87,7 @@ func hud():
  streak_hud()
  alerts()
  record_hint()
+ performance_hint()
  if state.mutation_time>0:
   cv.panel(362,200,556,38,Color(INK,.9))
   cv.txt(state.mutation_message,640,226,20,GOLD,1,.06,522)
@@ -123,3 +124,9 @@ func record_hint():
  var missing=game.survival_core.points_to_record()
  if missing>0:cv.txt("RÉCORD  "+str(state.record_before)+"   /   FALTAN "+str(missing),1036,116,14,Color(WHITE,.62),1)
  else:cv.txt("¡NUEVO RÉCORD!",1036,116,16,GOLD,1)
+
+# Solo en las compilaciones de depuración: FPS, enemigos y llamadas de dibujado, para medir el rendimiento jugando.
+func performance_hint():
+ if not OS.is_debug_build():return
+ var calls=int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+ cv.txt("FPS %d   ENEMIGOS %d   DIBUJOS %d"%[int(Engine.get_frames_per_second()),state.mobs.size(),calls],1268,703,13,Color(WHITE,.5),2)

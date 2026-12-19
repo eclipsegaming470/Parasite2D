@@ -18,7 +18,7 @@ extends Resource
 @export var spawn_rate_step: float = .5
 @export var rate_below_target: float = 2.
 @export var rate_above_target: float = .35
-@export var safety_cap: int = 100
+@export var safety_cap: int = 60
 @export var boss_target_divisor: float = 2.
 
 # Cazadores: fracción de la velocidad base del parásito según el minuto (curva por puntos).
@@ -68,3 +68,4 @@ extends Resource
 
 # Ritmo de niveles: con tanta horda se mata mucho, así que cada nivel pide más XP que en Campaña.
 @export var xp_need_multiplier: float = 2.5
+@export var orb_xp: int = 1
