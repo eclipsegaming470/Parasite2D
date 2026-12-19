@@ -328,7 +328,7 @@ func creature(p,e):
   cv.bar(p.x-24,q.y-s*.5,48,6,e.h/e.cap,CYAN if chosen else PINK)
 # A pair of flat triangular faces keeps particles readable at phone scale.
 func shard(p,v,w,c):
- if v.length_squared()<.01 or w<.01:return # triángulo sin área: Godot lo rechaza con un error
+ if v.length_squared()<1. or w<.5:return # menos de un píxel: no se ve y Godot rechaza el polígono casi sin área
  var side=v.normalized().orthogonal()*w
  var mid=p+v*.34
  cv.draw_colored_polygon(PackedVector2Array([p,mid+side,p+v]),c)
