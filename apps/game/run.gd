@@ -152,7 +152,8 @@ func _make_attack_core():
 func _wire_survival():
  survival_core.sound_requested.connect(func(n,v):sound.play(n,v))
  combat_core.boss_loot=survival_core.balance.boss_loot
- combat_core.xp_multiplier=survival_core.balance.xp_need_multiplier
+ combat_core.xp_base=survival_core.balance.xp_need_base
+ combat_core.xp_growth=survival_core.balance.xp_need_growth
  return true
 func _make_world_core():
  var m=WorldSystemScript.new(state,combat_core,enemy_core,survival_core,lives,species,props)

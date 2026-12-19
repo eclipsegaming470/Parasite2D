@@ -43,12 +43,13 @@ func _init(run_state: RunState) -> void:
 func max_hp() -> float:
 	return state.mods.life
 
-# XP para el siguiente nivel; en Supervivencia se multiplica (data/survival.tres).
-var xp_multiplier: float = 1.
+# XP para el siguiente nivel; en Supervivencia crece de forma exponencial (data/survival.tres).
+var xp_base: float = 10.
+var xp_growth: float = 1.3
 
 func need() -> int:
-	var n := 4 + state.level * 2
-	return int(ceil(n * xp_multiplier)) if state.endless else n
+	if state.endless:return int(ceil(xp_base * pow(xp_growth, state.level - 1)))
+	return 4 + state.level * 2
 
 # Distancia con signo sobre el toro, de a hacia b. Fórmula en línea (igual que Torus.offset): son caminos calientes.
 func offset_between(a: Vector2, b: Vector2) -> Vector2:

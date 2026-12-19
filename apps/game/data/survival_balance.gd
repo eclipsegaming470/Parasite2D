@@ -66,6 +66,7 @@ extends Resource
 # Sube la versión cuando cambien las reglas de forma que los puntos dejen de ser comparables.
 @export var rules_version: int = 1
 
-# Ritmo de niveles: con tanta horda se mata mucho, así que cada nivel pide más XP que en Campaña.
-@export var xp_need_multiplier: float = 2.5
+# Ritmo de niveles: el XP de cada nivel crece de forma exponencial, así que subir no se acelera aunque se mate mucho.
+@export var xp_need_base: float = 10.
+@export var xp_need_growth: float = 1.3
 @export var orb_xp: int = 1

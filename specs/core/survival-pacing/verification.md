@@ -28,3 +28,6 @@ _(pendiente: fecha, quién probó, dispositivo)_
 
 ## Segundo ajuste (2026-12-18)
 Con el techo en 100 el juego seguía yendo a tirones en el PC de una persona del equipo hacia el minuto 2:30. Medido con un bot: sin fugas de memoria (estable) y ~20 ms por fotograma con 100 enemigos, así que el techo se baja a **60** y el XP de cada orbe en Supervivencia pasa de 3 a **1** (`orb_xp`). Además, las compilaciones de depuración muestran en la esquina inferior derecha «FPS · ENEMIGOS · DIBUJOS» para medir jugando. Valores de prueba: con esas cifras reales (FPS en el PC y en el teléfono) se decide cuánto subir el techo o si abaratar el dibujado de criaturas.
+
+## Tercer ajuste: curva de niveles (2026-12-18)
+Quedándose quieto, la aparición cercana (anti-aparcamiento) y el ataque automático forman una cinta de bajas y los niveles seguían subiendo casi sin parar (una tarjeta tras otra). El XP de cada nivel pasa a ser **exponencial en Supervivencia**: `10 · 1,3^(nivel−1)` (10, 13, 17, 22, 29, 37, 48, 62, 81, 105… 303 en el nivel 14), con `xp_need_base` y `xp_need_growth` en `data/survival.tres` (sustituye al multiplicador 2,5). Con un bot que mata ~5 enemigos por segundo, el nivel 14 llega a los 5 min y el ritmo se frena solo. Cifras de prueba: ajustar con partidas reales.
